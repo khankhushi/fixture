@@ -3,6 +3,7 @@ import { initStorage, getGame, saveGame, logAttempt, getSeenHelp, setSeenHelp, l
 import { buildShareText, shareText, attemptSquare } from './share.js';
 
 const MAX_ATTEMPTS = 5;
+const SHOW_NUMBER_FROM = 1; // first puzzle number shown in the header and share text
 const ROUND_NAMES = ['Quarterfinal', 'Semifinal', 'Final'];
 const ROUND_SHORT = ['QF', 'Semi', 'Final'];
 
@@ -182,6 +183,7 @@ function renderAll() {
 function renderHeader() {
   const practice = S.mode === 'practice';
   $('#puzzleNo').textContent = practice ? 'Practice' : `#${S.day}`;
+  $('#puzzleNo').hidden = !practice && S.day < SHOW_NUMBER_FROM;
   const d = S.puzzle.difficulty;
   const tag = $('#diffTag');
   tag.textContent = d;
@@ -597,7 +599,7 @@ function openEndModal() {
 
 async function doShare() {
   if (S.mode !== 'daily' || !S.done) return;
-  const text = buildShareText({ day: S.day, emoji: em(S.puzzle.target), attempts: S.attempts, won: S.won, max: MAX_ATTEMPTS });
+  const text = buildShareText({ day: S.day >= SHOW_NUMBER_FROM ? S.day : null, emoji: em(S.puzzle.target), attempts: S.attempts, won: S.won, max: MAX_ATTEMPTS });
   const r = await shareText(text);
   if (r === 'copied') toast('Copied!');
   else if (r === 'failed') toast('Could not copy — sorry!');
@@ -769,7 +771,6 @@ function wire() {
   document.addEventListener('pointerdown', onPointerDown);
 
   $('#helpBtn').addEventListener('click', () => openModal('#helpModal'));
-  $('#bracket').addEventListener('click', (e) => { if (e.target.closest('.trophy') && !S.playing) onTrophyTap(); });
   $('#themeBtn').addEventListener('click', () => {
     const root = document.documentElement;
     const isDark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
@@ -777,12 +778,16 @@ function wire() {
     root.dataset.theme = next;
     try { localStorage.setItem('fixture:theme', next); } catch { /* not saved */ }
   });
-  $('#puzzleNo').addEventListener('click', () => {
+  const revealSecret = () => {
     const meta = $('.meta');
     meta.classList.add('reveal');
     clearTimeout(meta._t);
-    meta._t = setTimeout(() => meta.classList.remove('reveal'), 3000);
-  });
+    meta._t = setTimeout(() => meta.classList.remove('reveal'), 6000);
+    const tip = dailyTip();
+    if (tip) toast(tip, 6000);
+  };
+  $('#puzzleNo').addEventListener('click', revealSecret);
+  $('.wordmark').addEventListener('click', revealSecret);
   $('#statsBtn').addEventListener('click', () => { renderStats(); openModal('#statsModal'); });
   $('#clearBtn').addEventListener('click', clearBoard);
   $('#autoBtn').addEventListener('click', autoFill);
@@ -810,7 +815,7 @@ function wire() {
   });
 }
 
-// ---------- easter egg: tap the trophy 3 times for a tip about today's puzzle ----------
+// ---------- easter egg: tapping the puzzle number reveals the difficulty and a tip for today ----------
 function dailyTip() {
   const p = S.puzzle, t = p.target, B = p.beats;
   const sol = findSolution(p);
@@ -827,17 +832,6 @@ function dailyTip() {
   outs.sort((x, y) => wins(y.threat) - wins(x.threat));
   const o = outs[0];
   return `🤫 Secret tip for today: let ${label(o.by)} deal with ${label(o.threat)}.`;
-}
-
-let trophyTaps = 0;
-function onTrophyTap() {
-  trophyTaps += 1;
-  clearTimeout(onTrophyTap._t);
-  onTrophyTap._t = setTimeout(() => { trophyTaps = 0; }, 1200);
-  if (trophyTaps < 3) return;
-  trophyTaps = 0;
-  const tip = dailyTip();
-  if (tip) toast(tip, 6000);
 }
 
 function trackTopbarHeight() {

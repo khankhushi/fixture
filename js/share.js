@@ -12,7 +12,7 @@ export function pageUrl() {
 
 export function buildShareText({ day, emoji, attempts, won, max = 5 }) {
   const score = won ? `${attempts.length}/${max}` : `X/${max}`;
-  return `Fixture #${day} ${emoji} ${score}\n${attempts.map(attemptSquare).join('')}\n${pageUrl()}`;
+  return `Fixture${day ? ` #${day}` : ''} ${emoji} ${score}\n${attempts.map(attemptSquare).join('')}\n${pageUrl()}`;
 }
 
 async function copy(text) {

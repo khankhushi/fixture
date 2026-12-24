@@ -773,5 +773,15 @@ body.is-locked .slot-x { display: none; }
 @media (min-width: 1200px) { .slot .emo { font-size: 30px; } .slot .nm { font-size: 13px; } }
 /* the gold-ringed star lives only in the Fighters row (and on the dragged card) */
 .slot .ud-star { display: none; }
-/* easter egg: the trophy is quietly tappable */
-.champ .trophy { pointer-events: auto; cursor: default; -webkit-user-select: none; user-select: none; }
+/* underdog: yellow border on its card (no fill); the star badge itself has a plain outline */
+.ud-star { border-color: var(--line); }
+.chip.is-target { border-color: var(--gold); }
+.slot.is-target:not(.is-beats):not(.is-loses):not(.is-focus),
+.slot.qf.is-target:not(.is-beats):not(.is-loses):not(.is-focus) { border-color: var(--gold); }
+/* only the Fighters row marks the underdog; in the bracket and while dragging it looks like everyone else */
+.slot.is-target:not(.is-beats):not(.is-loses):not(.is-focus),
+.slot.qf.is-target:not(.is-beats):not(.is-loses):not(.is-focus) { border-color: var(--line); background: var(--surface-2); }
+.drag-ghost .ud-star { display: none; }
+
+/* the wordmark quietly doubles as the easter-egg trigger */
+.wordmark { cursor: default; -webkit-user-select: none; user-select: none; }
