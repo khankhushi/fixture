@@ -773,3 +773,5 @@ body.is-locked .slot-x { display: none; }
 @media (min-width: 1200px) { .slot .emo { font-size: 30px; } .slot .nm { font-size: 13px; } }
 /* the gold-ringed star lives only in the Fighters row (and on the dragged card) */
 .slot .ud-star { display: none; }
+/* easter egg: the trophy is quietly tappable */
+.champ .trophy { pointer-events: auto; cursor: default; -webkit-user-select: none; user-select: none; }

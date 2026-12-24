@@ -106,7 +106,7 @@ function buildRoster() {
   const t = S.puzzle.target;
   $('#roster').innerHTML = S.puzzle.fighters.map((f, i) => `
     <button type="button" class="chip${i === t ? ' is-target' : ''}" data-f="${i}" data-role="roster" data-drag="fighter"
-      aria-label="${esc(f.name)}${i === t ? ', today\'s underdog' : ''}">
+      aria-label="${esc(f.name)}${i === t ? (S.mode === 'practice' ? ', the underdog' : ', today\'s underdog') : ''}">
       ${i === t ? '<span class="ud-star" aria-hidden="true" title="Today\'s underdog">⭐</span>' : ''}
       <span class="emo" aria-hidden="true">${f.emoji}</span>
       <span class="nm">${esc(f.name)}</span>
@@ -769,6 +769,7 @@ function wire() {
   document.addEventListener('pointerdown', onPointerDown);
 
   $('#helpBtn').addEventListener('click', () => openModal('#helpModal'));
+  $('#bracket').addEventListener('click', (e) => { if (e.target.closest('.trophy') && !S.playing) onTrophyTap(); });
   $('#themeBtn').addEventListener('click', () => {
     const root = document.documentElement;
     const isDark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
@@ -809,6 +810,36 @@ function wire() {
   });
 }
 
+// ---------- easter egg: tap the trophy 3 times for a tip about today's puzzle ----------
+function dailyTip() {
+  const p = S.puzzle, t = p.target, B = p.beats;
+  const sol = findSolution(p);
+  if (!sol) return null;
+  const res = simulate(p, sol);
+  const wins = (i) => B[i].filter(Boolean).length;
+  // in a winning draw, which of the underdog's threats get knocked out, and by whom?
+  const outs = [];
+  res.rounds.forEach((matches) => matches.forEach((m) => {
+    const loser = m.winner === m.a ? m.b : m.a;
+    if (B[loser][t]) outs.push({ threat: loser, by: m.winner });
+  }));
+  if (!outs.length) return null;
+  outs.sort((x, y) => wins(y.threat) - wins(x.threat));
+  const o = outs[0];
+  return `🤫 Secret tip for today: let ${label(o.by)} deal with ${label(o.threat)}.`;
+}
+
+let trophyTaps = 0;
+function onTrophyTap() {
+  trophyTaps += 1;
+  clearTimeout(onTrophyTap._t);
+  onTrophyTap._t = setTimeout(() => { trophyTaps = 0; }, 1200);
+  if (trophyTaps < 3) return;
+  trophyTaps = 0;
+  const tip = dailyTip();
+  if (tip) toast(tip, 6000);
+}
+
 function trackTopbarHeight() {
   const tb = $('.topbar');
   if (!tb) return;
@@ -821,11 +852,11 @@ function trackTopbarHeight() {
   window.addEventListener('resize', set);
 }
 
-async function init() {
+function init() {
   buildBracket();
   wire();
   trackTopbarHeight();
-  await initStorage();
+  // show today's puzzle straight away; it's generated on the device
   try {
     loadDaily();
   } catch (err) {
@@ -833,10 +864,31 @@ async function init() {
     $('#spotTitle').textContent = 'Something went wrong loading today\'s fixture.';
     return;
   }
-  if (S.done) setTimeout(() => toast(S.won ? 'You fixed today\'s draw! 🏆' : 'Today\'s fixture is over — try a practice puzzle.', 2600), 400);
-  if (!getSeenHelp()) openModal('#helpModal');
   setInterval(tick, 1000);
   tick();
+
+  // saved progress loads in the background, then merges in
+  let helpDecided = false;
+  const decideHelp = () => {
+    if (helpDecided) return;
+    helpDecided = true;
+    if (!getSeenHelp() && !document.querySelector('dialog[open]') && !S.attempts.length) openModal('#helpModal');
+  };
+  const helpTimer = setTimeout(decideHelp, 2500); // don't keep a new player waiting
+  initStorage().then(() => {
+    if (S.mode === 'daily' && !S.playing) {
+      const saved = getGame(S.day);
+      const untouched = !S.attempts.length && S.bracket.every((x) => x == null);
+      if (saved && (untouched || saved.done || (saved.attempts || []).length > S.attempts.length)) {
+        loadDaily();
+        if (S.done) toast(S.won ? 'You fixed today\'s draw! 🏆' : 'Today\'s fixture is over — try a practice puzzle.', 2600);
+      } else if (!untouched) {
+        save(); // progress made before saving was ready
+      }
+    }
+    clearTimeout(helpTimer);
+    decideHelp();
+  });
 }
 
 init();

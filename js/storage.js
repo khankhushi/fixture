@@ -1,13 +1,11 @@
-// Player data lives in Supabase (see supabase/schema.sql).
-// Each visitor is signed in anonymously; row-level security keeps every player
-// to their own rows, and the site owner sees everything in the Supabase dashboard.
-// Only Supabase's own login token is kept in the browser.
-// If Supabase is not configured or unreachable, the game still plays (in memory only).
+// Player data lives in Supabase. Each visitor is signed in anonymously; row-level
+// security keeps every player to their own rows. This talks to Supabase's REST API
+// directly (no client library) so the game loads fast. Only the login token is kept
+// in the browser. If Supabase is unreachable, the game still plays (in memory only).
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
-const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
-
-let sb = null;
+const AUTH_KEY = 'fixture-auth'; // same key the old client used, so existing players keep their login
+let session = null;
 let uid = null;
 let online = false;
 const games = new Map(); // day -> { bracket, attempts, done, won }
@@ -16,45 +14,79 @@ const pending = new Map(); // day -> timer for debounced game upserts
 
 export const isOnline = () => online;
 
+function readSession() {
+  try { const s = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return s?.access_token && s?.refresh_token ? s : null; } catch { return null; }
+}
+function writeSession(s) {
+  session = s;
+  try { localStorage.setItem(AUTH_KEY, JSON.stringify(s)); } catch { /* not saved */ }
+}
+
+async function authCall(path, body) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(`auth ${path} ${res.status}`);
+  const d = await res.json();
+  return { ...d, expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600) };
+}
+
+async function ensureSession() {
+  const now = Math.floor(Date.now() / 1000);
+  if (session && session.expires_at - 60 > now) return session;
+  if (session?.refresh_token) {
+    try { writeSession(await authCall('token?grant_type=refresh_token', { refresh_token: session.refresh_token })); return session; } catch { /* fall through */ }
+  }
+  writeSession(await authCall('signup', {})); // new anonymous player
+  return session;
+}
+
+async function rest(path, { method = 'GET', body, prefer } = {}) {
+  await ensureSession();
+  const headers = { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${session.access_token}` };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (prefer) headers.Prefer = prefer;
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined, keepalive: method !== 'GET' });
+  if (!res.ok) throw new Error(`${method} ${path.split('?')[0]} ${res.status}`);
+  return res.status === 204 ? null : res.json().catch(() => null);
+}
+
 export async function initStorage() {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.warn('Fixture: Supabase is not configured (js/config.js); progress is not saved.');
     return false;
   }
   try {
-    const { createClient } = await import(SUPABASE_JS);
-    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'fixture-auth' },
-    });
-    let { data: { session } } = await sb.auth.getSession();
-    if (!session) {
-      const { data, error } = await sb.auth.signInAnonymously();
-      if (error) throw error;
-      session = data.session;
+    session = readSession();
+    await ensureSession();
+    uid = session.user?.id;
+    if (!uid) throw new Error('no user id');
+    const [player, rows] = await Promise.all([
+      rest('players?on_conflict=id&select=seen_help', {
+        method: 'POST',
+        prefer: 'resolution=merge-duplicates,return=representation',
+        body: {
+          id: uid,
+          last_seen: new Date().toISOString(),
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
+          language: navigator.language || null,
+        },
+      }),
+      // games need the player row (foreign key) only for writes; reading can run in parallel
+      rest('games?select=day,bracket,attempts,done,won&order=day.asc'),
+    ]);
+    const helpSeenBeforeLoad = seenHelp;
+    seenHelp = seenHelp || !!player?.[0]?.seen_help;
+    for (const r of rows || []) {
+      const remote = { bracket: r.bracket, attempts: r.attempts || [], done: r.done, won: r.won };
+      const local = games.get(r.day);
+      // never lose played attempts: keep whichever copy has played further
+      if (!local || remote.done || remote.attempts.length >= (local.attempts || []).length) games.set(r.day, remote);
     }
-    uid = session.user.id;
-
-    const { data: player, error: pErr } = await sb
-      .from('players')
-      .upsert({
-        id: uid,
-        last_seen: new Date().toISOString(),
-        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || null,
-        language: navigator.language || null,
-      }, { onConflict: 'id' })
-      .select('seen_help')
-      .single();
-    if (pErr) throw pErr;
-    seenHelp = !!player?.seen_help;
-
-    const { data: rows, error: gErr } = await sb
-      .from('games')
-      .select('day, bracket, attempts, done, won')
-      .order('day', { ascending: true });
-    if (gErr) throw gErr;
-    for (const r of rows || []) games.set(r.day, { bracket: r.bracket, attempts: r.attempts, done: r.done, won: r.won });
-
     online = true;
+    if (helpSeenBeforeLoad && !player?.[0]?.seen_help) { seenHelp = false; setSeenHelp(); }
   } catch (err) {
     console.error('Fixture: could not connect to Supabase; progress is not saved.', err);
     online = false;
@@ -78,34 +110,29 @@ async function flushGame(day) {
   pending.delete(day);
   const g = games.get(day);
   if (!g || !online) return;
-  const { error } = await sb.from('games').upsert({
-    player_id: uid,
-    day,
-    bracket: g.bracket,
-    attempts: g.attempts,
-    attempts_used: g.attempts.length,
-    done: g.done,
-    won: g.won,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: 'player_id,day' });
-  if (error) console.error('Fixture: saving game failed', error);
+  try {
+    await rest('games?on_conflict=player_id,day', {
+      method: 'POST',
+      prefer: 'resolution=merge-duplicates,return=minimal',
+      body: {
+        player_id: uid, day,
+        bracket: g.bracket, attempts: g.attempts, attempts_used: g.attempts.length,
+        done: g.done, won: g.won, updated_at: new Date().toISOString(),
+      },
+    });
+  } catch (err) { console.error('Fixture: saving game failed', err); }
 }
 
 /** Log one played attempt (daily or practice) for analytics. */
 export async function logAttempt({ mode, day, attemptNo, bracket, won, champion, out }) {
   if (!online) return;
-  const { error } = await sb.from('attempts').insert({
-    player_id: uid,
-    mode,
-    day,
-    attempt_no: attemptNo,
-    bracket,
-    champion,
-    won,
-    out_round: out ? out.round : null,
-    out_by: out ? out.by : null,
-  });
-  if (error) console.error('Fixture: logging attempt failed', error);
+  try {
+    await rest('attempts', {
+      method: 'POST',
+      prefer: 'return=minimal',
+      body: { player_id: uid, mode, day, attempt_no: attemptNo, bracket, champion, won, out_round: out ? out.round : null, out_by: out ? out.by : null },
+    });
+  } catch (err) { console.error('Fixture: logging attempt failed', err); }
 }
 
 export function getSeenHelp() {
@@ -116,8 +143,8 @@ export async function setSeenHelp() {
   if (seenHelp) return;
   seenHelp = true;
   if (!online) return;
-  const { error } = await sb.from('players').update({ seen_help: true }).eq('id', uid);
-  if (error) console.error('Fixture: saving help flag failed', error);
+  try { await rest(`players?id=eq.${uid}`, { method: 'PATCH', prefer: 'return=minimal', body: { seen_help: true } }); }
+  catch (err) { console.error('Fixture: saving help flag failed', err); }
 }
 
 /** Stats derived from this player's finished daily games. */
