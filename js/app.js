@@ -221,7 +221,10 @@ function renderBoard() {
   for (const [r, n] of [[1, 4], [2, 2], [3, 1]]) for (let i = 0; i < n; i++) setSlotFighter(slotEl(r, i), null);
   $('#bracket').classList.remove('has-result', 'won');
   hideBanner();
-  if (S.result) drawResultStatic(S.result);
+  // a win keeps the finished bracket on show; after a loss the draw goes back to normal
+  // (the banner still says who knocked the underdog out)
+  if (S.result?.won) drawResultStatic(S.result);
+  else if (S.result) showResultBanner(S.result);
 }
 
 function drawResultStatic(res) {
