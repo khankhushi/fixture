@@ -785,3 +785,27 @@ body.is-locked .slot-x { display: none; }
 
 /* the wordmark quietly doubles as the easter-egg trigger */
 .wordmark { cursor: default; -webkit-user-select: none; user-select: none; }
+
+/* matchup highlights use colour only (no ✓ / ! badges) */
+.chip.is-beats::before, .chip.is-loses::before,
+.slot.is-beats::before, .slot.is-loses::before { content: none; display: none; }
+/* ✓ means one thing: this fighter is already placed in the draw */
+.chip.placed::after {
+  content: '✓'; top: 4px; right: 6px;
+  padding: 0; border-radius: 0; background: none;
+  font-size: 13px; font-weight: 800; letter-spacing: 0; color: var(--muted);
+}
+
+/* stop layout jumps while placing: the info line and every slot keep a fixed height */
+.slot.qf, .slot.res { min-height: 60px; }
+.champ-slot { min-height: 64px; }
+@media (max-width: 759px) {
+  .bench .focus-info { min-height: 58px; align-content: center; }
+}
+@media (max-width: 380px) { .bench .focus-info { min-height: 77px; } }
+/* one-tap placement: a small bounce shows where the fighter landed */
+.slot.qf.landed { animation: landed .32s cubic-bezier(.2, 1.5, .4, 1); }
+@keyframes landed { 0% { transform: scale(0.82); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .slot.qf.landed { animation: none; } }
+/* the ✕ looks small but is easy to hit with a finger (about 38px touch area, so it does not cover the slot) */
+.slot-x::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }

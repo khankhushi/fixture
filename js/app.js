@@ -20,6 +20,7 @@ const S = {
   done: false,
   won: false,
   sel: null,            // { kind: 'fighter', f } | { kind: 'slot', slot }
+  justPlaced: null,     // fighter added by the last tap (for the hint + a small landing bounce)
   hover: null,
   result: null,         // simulate() result currently drawn on the board
   playing: false,
@@ -258,10 +259,12 @@ function currentHint() {
   let hint = '';
   if (S.playing) hint = 'Fight! Tap the board to skip.';
   else if (S.done) hint = S.won ? (S.mode === 'daily' ? 'Fixed it. See you tomorrow.' : 'Fixed it!') : (S.mode === 'daily' ? 'No attempts left today.' : 'No attempts left.');
-  else if (S.sel?.kind === 'fighter') hint = `Now tap a slot for ${label(S.sel.f)}.`;
+  else if (S.sel?.kind === 'fighter') hint = `Now tap a slot to move ${label(S.sel.f)} there.`;
   else if (S.sel?.kind === 'slot' && S.bracket[S.sel.slot] == null) hint = `Now tap a fighter to put in slot ${S.sel.slot + 1}.`;
-  else if (S.sel?.kind === 'slot') hint = `Tap a fighter to replace ${label(S.bracket[S.sel.slot])}, another slot to swap, or ✕ to remove.`;
-  else if (!full) hint = `Tap a fighter then a slot, or a slot then a fighter. ${S.bracket.filter((x) => x == null).length} to place.`;
+  else if (S.sel?.kind === 'slot') hint = `Tap another slot to swap ${label(S.bracket[S.sel.slot])}, or ✕ to take it out.`;
+  else if (!full && S.justPlaced != null) { const n = S.bracket.filter((x) => x == null).length; hint = `${label(S.justPlaced)} is in slot ${S.bracket.indexOf(S.justPlaced) + 1}. Tap the next fighter, ${n} to go.`; }
+  else if (!full) hint = `Tap a fighter to add it to the draw. ${S.bracket.filter((x) => x == null).length} to go.`;
+  else if (!S.result && S.justPlaced != null) hint = `All 8 are in. Tap two slots to swap them, then press Play.`;
   else if (S.result && !S.result.won) hint = `Tweak the draw and go again — ${left} ${left === 1 ? 'try' : 'tries'} left.`;
   else hint = `All set — ${left} ${left === 1 ? 'try' : 'tries'} left. Press Play!`;
   return hint;
@@ -332,16 +335,21 @@ function applyHighlights() {
   for (let j = 0; j < 8; j++) if (j !== focus) (B[focus][j] ? beats : loses).push(`<span class="fi-emo" title="${esc(F(j).name)}">${em(j)}</span>`);
   const nm = esc(F(focus).name);
   info.innerHTML = `<strong>${esc(label(focus))}</strong>
-    <span class="fi-row"><span class="fi-ok">✓ ${nm} beats</span> ${beats.join(' ') || '—'}</span>
-    <span class="fi-row"><span class="fi-bad">⚠ Threats to ${nm}</span> ${loses.join(' ') || '—'}</span>`;
+    <span class="fi-row"><span class="fi-ok">${nm} beats</span> ${beats.join(' ') || '—'}</span>
+    <span class="fi-row"><span class="fi-bad">Threats to ${nm}</span> ${loses.join(' ') || '—'}</span>`;
 }
 
 // ---------- editing ----------
-function edited() {
+function edited(justPlaced = null) {
   try { navigator.vibrate?.(8); } catch { /* not supported */ }
+  S.justPlaced = justPlaced;
   S.result = null;
   save();
   renderAll();
+  if (justPlaced != null) {
+    const el = slotEl(0, S.bracket.indexOf(justPlaced));
+    el?.classList.remove('landed'); void el?.offsetWidth; el?.classList.add('landed');
+  }
 }
 
 function canEdit() {
@@ -350,9 +358,15 @@ function canEdit() {
 
 function onFighterTap(f) {
   if (!canEdit()) { S.sel = S.sel?.kind === 'fighter' && S.sel.f === f ? null : { kind: 'fighter', f }; renderRoster(); applyHighlights(); return; }
-  if (S.sel?.kind === 'fighter' && S.sel.f === f) S.sel = null;
-  else if (S.sel?.kind === 'slot') { place(f, S.sel.slot); S.sel = null; edited(); return; }
-  else S.sel = { kind: 'fighter', f };
+  // a slot was picked first: the fighter goes there
+  if (S.sel?.kind === 'slot') { place(f, S.sel.slot); S.sel = null; edited(f); return; }
+  if (S.sel?.kind === 'fighter' && S.sel.f === f) { S.sel = null; renderAll(); return; }
+  // one tap: a fighter not yet in the draw drops into the next empty slot
+  const empty = S.bracket.indexOf(null);
+  if (!S.bracket.includes(f) && empty >= 0) { place(f, empty); S.sel = null; edited(f); return; }
+  // already in the draw: pick it up, so the next slot tapped moves it there
+  S.sel = { kind: 'fighter', f };
+  S.justPlaced = null;
   renderRoster(); renderBoard(); renderControls(); applyHighlights();
 }
 
@@ -367,13 +381,15 @@ function onSlotTap(slot) {
     S.sel = null;
     edited();
   } else if (S.sel?.kind === 'slot') {
-    if (S.sel.slot === slot) S.bracket[slot] = null;
-    else swap(S.sel.slot, slot);
+    // tapping the same slot again just lets go of it (✕ is the only way to remove)
+    if (S.sel.slot === slot) { S.sel = null; renderRoster(); renderBoard(); renderControls(); applyHighlights(); return; }
+    swap(S.sel.slot, slot);
     S.sel = null;
     edited();
   } else {
     // nothing selected: select this slot (empty or filled); the next fighter tapped goes here
     S.sel = { kind: 'slot', slot };
+    S.justPlaced = null;
     renderRoster(); renderBoard(); renderControls(); applyHighlights();
   }
 }
