@@ -13,6 +13,8 @@ let seenHelp = false;
 const pending = new Map(); // day -> timer for debounced game upserts
 
 export const isOnline = () => online;
+/** True when this browser has played before (so there may be saved progress to wait for). */
+export const hasSavedLogin = () => !!readSession();
 
 function readSession() {
   try { const s = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); return s?.access_token && s?.refresh_token ? s : null; } catch { return null; }

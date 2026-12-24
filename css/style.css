@@ -809,3 +809,9 @@ body.is-locked .slot-x { display: none; }
 @media (prefers-reduced-motion: reduce) { .slot.qf.landed { animation: none; } }
 /* the ✕ looks small but is easy to hit with a finger (about 38px touch area, so it does not cover the slot) */
 .slot-x::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
+/* returning player: the draw is greyed out until saved progress has loaded */
+body.is-restoring .board-card .roster,
+body.is-restoring .board-card .bracket-wrap { opacity: 0.45; transition: opacity .2s; }
+body.is-restoring .board-card .fi-prompt { animation: restoring 1.2s ease-in-out infinite; }
+@keyframes restoring { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { body.is-restoring .board-card .fi-prompt { animation: none; } }

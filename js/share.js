@@ -1,6 +1,7 @@
 // Share text + clipboard / native share.
 export const SQUARES = ['🟥', '🟧', '🟨']; // out in QF, out in SF, lost the Final
 export const WIN_SQUARE = '🟩';
+export const UNUSED_SQUARE = '⬜'; // tries left over after a win
 
 export function attemptSquare(a) {
   return a.won ? WIN_SQUARE : SQUARES[a.out ? a.out.round : 0];
@@ -12,7 +13,9 @@ export function pageUrl() {
 
 export function buildShareText({ day, emoji, attempts, won, max = 5 }) {
   const score = won ? `${attempts.length}/${max}` : `X/${max}`;
-  return `Fixture${day ? ` #${day}` : ''} ${emoji} ${score}\n${attempts.map(attemptSquare).join('')}\n${pageUrl()}`;
+  // always 5 squares: one per try played, grey for the tries a win didn't need
+  const squares = attempts.map(attemptSquare).join('') + UNUSED_SQUARE.repeat(Math.max(0, max - attempts.length));
+  return `Fixture${day ? ` #${day}` : ''} ${emoji} ${score}\n${squares}\n${pageUrl()}`;
 }
 
 async function copy(text) {

@@ -1,5 +1,5 @@
 import { generatePuzzle, simulate, todayDayNumber, findSolution } from './engine.js';
-import { initStorage, getGame, saveGame, logAttempt, getSeenHelp, setSeenHelp, loadStats, displayStreak } from './storage.js';
+import { initStorage, getGame, saveGame, logAttempt, getSeenHelp, setSeenHelp, loadStats, displayStreak, hasSavedLogin } from './storage.js';
 import { buildShareText, shareText, attemptSquare } from './share.js';
 
 const MAX_ATTEMPTS = 5;
@@ -20,6 +20,7 @@ const S = {
   done: false,
   won: false,
   sel: null,            // { kind: 'fighter', f } | { kind: 'slot', slot }
+  restoring: false,     // returning player: saved progress is still loading
   justPlaced: null,     // fighter added by the last tap (for the hint + a small landing bounce)
   hover: null,
   result: null,         // simulate() result currently drawn on the board
@@ -254,13 +255,15 @@ function renderControls() {
   $('#bench').classList.toggle('awaiting', S.sel?.kind === 'slot' && !locked);
   const toPlace = S.bracket.filter((x) => x == null).length;
   if (!S.done && !S.playing && toPlace) $('#playBtn').textContent = `Place ${toPlace} more`;
+  if (S.restoring) { $('#playBtn').textContent = 'Loading…'; $('#playBtn').disabled = true; $('#clearBtn').disabled = true; $('#autoBtn').disabled = true; }
 }
 
 function currentHint() {
   const full = S.bracket.every((x) => x != null);
   const left = MAX_ATTEMPTS - S.attempts.length;
   let hint = '';
-  if (S.playing) hint = 'Fight! Tap the board to skip.';
+  if (S.restoring) hint = 'Loading your game…';
+  else if (S.playing) hint = 'Fight! Tap the board to skip.';
   else if (S.done) hint = S.won ? (S.mode === 'daily' ? 'Fixed it. See you tomorrow.' : 'Fixed it!') : (S.mode === 'daily' ? 'No attempts left today.' : 'No attempts left.');
   else if (S.sel?.kind === 'fighter') hint = `Now tap a slot to move ${label(S.sel.f)} there.`;
   else if (S.sel?.kind === 'slot' && S.bracket[S.sel.slot] == null) hint = `Now tap a fighter to put in slot ${S.sel.slot + 1}.`;
@@ -356,7 +359,7 @@ function edited(justPlaced = null) {
 }
 
 function canEdit() {
-  return !S.playing && !S.done;
+  return !S.playing && !S.done && !S.restoring;
 }
 
 function onFighterTap(f) {
@@ -750,6 +753,7 @@ function wire() {
       }
       return;
     }
+    if (S.restoring && e.target.closest('.board-card')) return; // wait until saved progress is back
     if (S.playing && e.target.closest('.bracket-wrap')) { skipAnimation(); return; }
     const rm = e.target.closest('.slot-x');
     if (rm) {
@@ -880,10 +884,20 @@ function init() {
   setInterval(tick, 1000);
   tick();
 
-  // saved progress loads in the background, then merges in
+  // a returning player's saved progress loads in the background; until it's back, show
+  // "Loading your game…" instead of an empty board (which looks like the progress was lost)
+  const setRestoring = (on) => {
+    if (S.restoring === on) return;
+    S.restoring = on;
+    document.body.classList.toggle('is-restoring', on);
+    renderControls(); applyHighlights();
+  };
+  if (hasSavedLogin()) setRestoring(true);
+  const restoreTimer = setTimeout(() => setRestoring(false), 8000); // never lock the game for long
+
   let helpDecided = false;
   const decideHelp = () => {
-    if (helpDecided) return;
+    if (helpDecided || S.restoring) return;
     helpDecided = true;
     if (!getSeenHelp() && !document.querySelector('dialog[open]') && !S.attempts.length) openModal('#helpModal');
   };
@@ -899,6 +913,8 @@ function init() {
         save(); // progress made before saving was ready
       }
     }
+    clearTimeout(restoreTimer);
+    setRestoring(false);
     clearTimeout(helpTimer);
     decideHelp();
   });
