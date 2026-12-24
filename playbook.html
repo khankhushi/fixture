@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fixture Playbook</title>
+  <meta name="description" content="How to play Fixture, the daily knockout puzzle: the goal, the rules, an example tournament and scoring.">
+  <meta name="theme-color" content="#d7263d">
+  <meta property="og:title" content="Fixture Playbook">
+  <meta property="og:image" content="https://khankhushi.github.io/fixture/og-image.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script>
+    // apply a saved light/dark choice before first paint (falls back to the device setting)
+    try { const t = localStorage.getItem('fixture:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .pb { max-width: 760px; margin: 0 auto; padding-block: 8px 48px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    .pb > * { min-width: 0; }
+    .pb h2 { font-family: var(--display); font-weight: 400; font-size: 22px; letter-spacing: 0.02em; margin: 0 0 8px; text-wrap: balance; }
+    .pb h3 { font-size: 16px; margin: 14px 0 6px; }
+    .pb p, .pb li { line-height: 1.6; }
+    .pb p { margin: 0 0 10px; }
+    .pb ul, .pb ol { margin: 0 0 10px; padding-left: 22px; display: grid; gap: 6px; }
+    .pb .card { padding: 18px 18px 12px; }
+    .pb-hero { text-align: center; padding-block: 8px 0; }
+    .pb-hero .kicker { font-family: var(--display); color: var(--accent); letter-spacing: 0.08em; font-size: 13px; text-transform: uppercase; }
+    .pb-hero h1 { font-family: var(--display); font-weight: 400; font-size: clamp(32px, 8vw, 52px); margin: 4px 0 6px; line-height: 1.05; }
+    .pb-hero p { color: var(--muted); max-width: 52ch; margin: 0 auto 14px; }
+    .pb-toc { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+    .pb-toc a { font-weight: 600; font-size: 14px; color: var(--ink); text-decoration: none; border: 2px solid var(--edge); border-radius: 999px; padding: 6px 12px; background: var(--surface); }
+    .pb-toc a:hover, .pb-toc a:focus-visible { background: var(--gold-soft); }
+    .rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 8px; }
+    .rule { border: 2px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface-2); }
+    .rule b { display: block; font-size: 15px; margin-bottom: 4px; }
+    .rule span { color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .em { font-size: 1.15em; }
+    .mini-draw { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; align-items: center; margin: 10px 0 14px; overflow-x: auto; }
+    .mini-col { display: grid; gap: 8px; }
+    .mini-col h3 { margin: 0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); text-align: center; }
+    .pair { border: 2px solid var(--edge); border-radius: 10px; background: var(--surface-2); padding: 6px 8px; display: grid; gap: 2px; font-size: 15px; }
+    .pair .w { font-weight: 800; }
+    .pair .l { color: var(--muted); text-decoration: line-through; }
+    .pair.under { border-color: var(--accent); box-shadow: 3px 3px 0 var(--accent); }
+    .legend { display: grid; gap: 8px; margin: 6px 0 12px; }
+    .legend div { display: flex; gap: 10px; align-items: center; }
+    .legend .sq { font-size: 22px; width: 30px; text-align: center; }
+    .share-sample { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--surface-2); border: 2px dashed var(--line); border-radius: 10px; padding: 10px 12px; white-space: pre; overflow-x: auto; margin: 0 0 12px; }
+    .pb-cta { text-align: center; }
+    .pb-cta .btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; padding: 0 24px; }
+    @media (max-width: 400px) { .mini-draw { gap: 6px; } .pair { font-size: 13px; padding: 5px 6px; } }
+    details { border-top: 1.5px solid var(--line); padding: 0 0 4px; }
+    details:first-of-type { border-top: 0; }
+    summary { font-weight: 700; cursor: pointer; padding-block: 10px; }
+    details p { margin: 8px 0 0; color: var(--ink); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <a href="./" class="wordmark" style="text-decoration:none;color:inherit">Fixture</a>
+      <div class="meta"><span class="tag">Playbook</span></div>
+    </div>
+    <div class="actions">
+      <a class="btn small" href="./">Play today's fixture</a>
+    </div>
+  </header>
+
+  <main class="wrap pb">
+    <section class="pb-hero">
+      <div class="kicker">The Fixture Playbook</div>
+      <h1>Fix the draw.<br>Crown the underdog.</h1>
+      <p>How Fixture works: the goal, the rules, an example tournament, and how scoring works.</p>
+      <nav class="pb-toc" aria-label="Sections">
+        <a href="#goal">Goal</a>
+        <a href="#rules">Rules</a>
+        <a href="#example">Example</a>
+        <a href="#scoring">Scoring</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </section>
+
+    <section class="card" id="goal">
+      <h2>The goal</h2>
+      <p>Every day there are 8 fighters and one knockout tournament. One fighter is today's <strong>underdog</strong>: it beats only 3 or 4 of the other 7.</p>
+      <p>You don't play the matches. You set the <strong>draw</strong>, deciding who meets whom. Then the tournament plays itself. If the underdog lifts the trophy, you win. You get <strong>5 attempts</strong>.</p>
+    </section>
+
+    <section class="card" id="rules">
+      <h2>The rules</h2>
+      <div class="rule-grid">
+        <div class="rule"><b>Every match is fixed</b><span>The matchup chart says who beats whom. The same two fighters always give the same result. No luck, no draws.</span></div>
+        <div class="rule"><b>There is no ranking</b><span>It's rock-paper-scissors all the way down. 🦁 can beat 🐊, 🐊 can beat 🦅, and 🦅 can beat 🦁.</span></div>
+        <div class="rule"><b>Three rounds</b><span>Quarterfinals (4 matches), Semifinals (2), and the Final. The winner of each match moves on.</span></div>
+        <div class="rule"><b>Five attempts</b><span>After each try you see exactly who knocked the underdog out, and in which round. Change the draw and go again.</span></div>
+      </div>
+      <h3>How to place fighters</h3>
+      <ul>
+        <li><strong>Tap a fighter</strong> to see who it beats (green, marked ✓) and its threats, the fighters that beat it (red, marked !), everywhere on the screen.</li>
+        <li><strong>Tap a fighter, then tap a slot</strong> to place it. Or work the other way: <strong>tap an empty slot, then tap a fighter</strong> to put it there. Tap two filled slots to swap them. Tap the small <strong>✕</strong> on a placed fighter to take it out.</li>
+        <li>Slots are paired top to bottom: slots 1–2 meet in the first quarterfinal, 3–4 in the second, and so on. The winners of the top two pairs meet in one semifinal, the bottom two in the other.</li>
+        <li><strong>Auto-fill</strong> drops the remaining fighters in randomly. <strong>Clear</strong> empties the draw. Open the <strong>matchup chart</strong> to see every result at once.</li>
+        <li>You can't play the same draw twice, so a repeat never costs you an attempt.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="example">
+      <h2>Example tournament</h2>
+      <p>Here's how one draw plays out. The underdog is <span class="em">🐭</span> Mouse, and it beats 🐘, 🐍 and 🐝.</p>
+      <div class="mini-draw" role="img" aria-label="Quarterfinals: Mouse beats Elephant, Snake beats Lion, Bee beats Shark, Croc beats Eagle. Semifinals: Mouse beats Snake, Bee beats Croc. Final: Mouse beats Bee.">
+        <div class="mini-col">
+          <h3>Quarterfinals</h3>
+          <div class="pair under"><span class="w">🐭 Mouse</span><span class="l">🐘 Elephant</span></div>
+          <div class="pair"><span class="w">🐍 Snake</span><span class="l">🦁 Lion</span></div>
+          <div class="pair"><span class="w">🐝 Bee</span><span class="l">🦈 Shark</span></div>
+          <div class="pair"><span class="w">🐊 Croc</span><span class="l">🦅 Eagle</span></div>
+        </div>
+        <div class="mini-col">
+          <h3>Semifinals</h3>
+          <div class="pair under"><span class="w">🐭 Mouse</span><span class="l">🐍 Snake</span></div>
+          <div class="pair"><span class="w">🐝 Bee</span><span class="l">🐊 Croc</span></div>
+        </div>
+        <div class="mini-col">
+          <h3>Final</h3>
+          <div class="pair under"><span class="w">🐭 Mouse 🏆</span><span class="l">🐝 Bee</span></div>
+        </div>
+      </div>
+      <p>The winner of each match moves on. In this draw, Mouse lifts the trophy, so this attempt is a win 🟩. Your fighters and chart will be different every day.</p>
+    </section>
+
+    <section class="card" id="scoring">
+      <h2>Scoring and sharing</h2>
+      <p>Your score is the number of attempts you needed, out of 5. Each attempt becomes one square in your share result:</p>
+      <div class="legend">
+        <div><span class="sq">🟥</span><span>Underdog knocked out in the Quarterfinal</span></div>
+        <div><span class="sq">🟧</span><span>Knocked out in the Semifinal</span></div>
+        <div><span class="sq">🟨</span><span>Lost the Final</span></div>
+        <div><span class="sq">🟩</span><span>Underdog lifted the trophy</span></div>
+      </div>
+      <div class="share-sample">Fixture #12 🐭 3/5
+🟥🟨🟩</div>
+      <p>Your stats track games played, win rate, your current and best streak, and how many attempts your wins took. A streak keeps going as long as you win each day's fixture. Every fixture can be won.</p>
+    </section>
+
+    <section class="card" id="faq">
+      <h2>FAQ</h2>
+      <details><summary>Does everyone get the same puzzle?</summary><p>Yes. Everyone gets the same fighters, chart and underdog for that date. A new fixture starts at your local midnight.</p></details>
+      <details><summary>What if I run out of attempts?</summary><p>The game shows you a draw that would have won. Your streak resets, and tomorrow is a new fixture.</p></details>
+      <details><summary>Can I keep playing after today's fixture?</summary><p>Yes. Practice mode gives you a random puzzle any time. Practice games don't count toward your stats.</p></details>
+      <details><summary>Is my progress saved?</summary><p>Yes, on this browser. You can reload or come back later and pick up where you left off. No account needed.</p></details>
+    </section>
+
+    <section class="pb-cta">
+      <a class="btn primary" href="./">Play today's fixture</a>
+    </section>
+  </main>
+</body>
+</html>

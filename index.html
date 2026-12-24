@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Fixture — daily knockout puzzle</title>
+  <meta name="description" content="Fix the draw. Crown the underdog. A daily knockout-bracket puzzle: arrange 8 fighters so today's underdog lifts the trophy. 5 tries, new puzzle every midnight.">
+  <meta name="theme-color" content="#d7263d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Fixture — daily knockout puzzle">
+  <meta property="og:description" content="Fix the draw. Crown the underdog. Arrange 8 fighters so the underdog wins it all. 5 tries a day.">
+  <meta property="og:url" content="https://khankhushi.github.io/fixture/">
+  <meta property="og:image" content="https://khankhushi.github.io/fixture/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Fixture: Fix the draw. Crown the underdog. A daily knockout puzzle.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://khankhushi.github.io/fixture/og-image.png">
+  <meta name="twitter:title" content="Fixture — daily knockout puzzle">
+  <meta name="twitter:description" content="Fix the draw. Crown the underdog.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <script>
+    // apply a saved light/dark choice before first paint (falls back to the device setting)
+    try { const t = localStorage.getItem('fixture:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1 class="wordmark">Fixture</h1>
+      <div class="meta">
+        <span id="puzzleNo" class="puzzle-no">#—</span>
+        <span id="diffTag" class="tag">—</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="themeBtn" class="icon-btn theme-btn" type="button" aria-label="Switch light or dark mode" title="Light / dark mode"><span class="ico-light" aria-hidden="true">🌙</span><span class="ico-dark" aria-hidden="true">☀️</span></button>
+      <a class="icon-btn playbook-btn" href="playbook.html" aria-label="Playbook: how to play" title="Playbook">📖</a>
+      <button id="helpBtn" class="icon-btn" type="button" aria-label="How to play" title="How to play">?</button>
+      <button id="statsBtn" class="icon-btn" type="button" aria-label="Statistics" title="Statistics">📊</button>
+    </div>
+  </header>
+
+  <div id="practiceBar" class="practice-bar" hidden>
+    <span><strong>PRACTICE</strong> · doesn't count toward stats</span>
+    <button type="button" class="btn small" data-action="daily">Back to today</button>
+  </div>
+
+  <main class="wrap">
+    <p class="tagline">Fix the draw. Crown the underdog.</p>
+
+    <section class="card spotlight" aria-labelledby="spotTitle">
+      <div class="spot-emoji" id="spotEmoji" aria-hidden="true"></div>
+      <div class="spot-text">
+        <p class="eyebrow">Today's underdog</p>
+        <h2 id="spotTitle">Loading…</h2>
+      </div>
+    </section>
+
+    <section class="card board-card" aria-labelledby="boardTitle">
+      <div class="section-head">
+        <h3 id="boardTitle">The draw</h3>
+        <div class="pips" id="pips" role="img" aria-label="0 of 5 attempts used"></div>
+      </div>
+      <div class="bench" id="bench">
+        <div class="bench-head">
+          <h4 id="rosterTitle" class="bench-title">Fighters</h4>
+          <span class="hint">Tap one to see who it beats</span>
+        </div>
+        <div id="roster" class="roster" role="group" aria-labelledby="rosterTitle"></div>
+        <p id="focusInfo" class="focus-info" aria-live="polite"></p>
+      </div>
+      <div class="bracket-wrap">
+        <div class="bracket" id="bracket"></div>
+        <div id="banner" class="banner" hidden aria-live="assertive"></div>
+        <button id="skipBtn" type="button" class="btn skip" hidden>Skip ⏭</button>
+      </div>
+      <p id="boardHint" class="board-hint" aria-live="polite"></p>
+      <div class="controls" id="controls">
+        <button id="clearBtn" type="button" class="btn ghost">Clear</button>
+        <button id="autoBtn" type="button" class="btn ghost">Auto-fill</button>
+        <button id="playBtn" type="button" class="btn primary">Play ▶</button>
+      </div>
+    </section>
+
+    <section class="card chart-card" aria-label="Matchup chart">
+      <details id="chartDetails" class="chart">
+        <summary>Matchup chart</summary>
+        <div class="chart-wrap">
+          <table id="chart" class="chart-table"></table>
+          <p class="chart-legend">Read across: <span class="ck">✓</span> means the row fighter beats the column fighter.</p>
+        </div>
+      </details>
+    </section>
+
+    <section id="endCard" class="card end-card" hidden></section>
+
+    <section class="card" aria-labelledby="histTitle">
+      <div class="section-head">
+        <h3 id="histTitle">Attempts</h3>
+        <span class="hint" id="histHint"></span>
+      </div>
+      <ol id="history" class="history"></ol>
+    </section>
+
+    <footer class="footer">
+      <button type="button" class="link" id="practiceLink" data-action="practice">Play a random practice puzzle</button>
+      <p>New fixture every day at local midnight. · <a href="playbook.html">Playbook</a></p>
+    </footer>
+  </main>
+
+  <!-- How to play -->
+  <dialog id="helpModal" class="modal">
+    <button class="modal-x" type="button" data-action="close" aria-label="Close">✕</button>
+    <h2 class="modal-title">How to play</h2>
+    <p class="lead">Eight fighters. One knockout draw. You set the fixtures.</p>
+    <ol class="steps">
+      <li><span class="step-ico" aria-hidden="true">👆</span><div><strong>Tap a fighter</strong> to see who it beats <span class="chip-ok">✓ green</span> and its threats, the fighters that beat it, <span class="chip-bad">! red</span>. There's no ranking — it's rock-paper-scissors all the way down.</div></li>
+      <li><span class="step-ico" aria-hidden="true">🧩</span><div><strong>Place all 8</strong> into the draw: tap a fighter then a slot, or tap an empty slot then a fighter. Tap two filled slots to swap them, or <strong>✕</strong> to take one out.</div></li>
+      <li><span class="step-ico" aria-hidden="true">🏆</span><div><strong>Press Play.</strong> Make today's underdog win the whole thing. You get <strong>5 tries</strong>.</div></li>
+    </ol>
+    <p class="tip"><a href="playbook.html">📖 Read the playbook</a> for the full rules and an example.</p>
+    <button type="button" class="btn primary wide" data-action="close" autofocus>Let's fix it</button>
+  </dialog>
+
+  <!-- Stats -->
+  <dialog id="statsModal" class="modal">
+    <button class="modal-x" type="button" data-action="close" aria-label="Close">✕</button>
+    <h2 class="modal-title">Statistics</h2>
+    <div id="statsBody"></div>
+  </dialog>
+
+  <!-- End of game -->
+  <dialog id="endModal" class="modal">
+    <button class="modal-x" type="button" data-action="close" aria-label="Close">✕</button>
+    <div id="endBody"></div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+  <noscript><p class="noscript">Fixture needs JavaScript to run.</p></noscript>
+</body>
+</html>
