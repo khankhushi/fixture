@@ -30,7 +30,6 @@ const S = {
 const F = (i) => S.puzzle.fighters[i];
 const em = (i) => F(i).emoji;
 const label = (i) => `${F(i).emoji} ${F(i).name}`;
-const winsOf = (i) => S.puzzle.beats[i].filter(Boolean).length;
 const sameBracket = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -107,11 +106,10 @@ function buildRoster() {
   const t = S.puzzle.target;
   $('#roster').innerHTML = S.puzzle.fighters.map((f, i) => `
     <button type="button" class="chip${i === t ? ' is-target' : ''}" data-f="${i}" data-role="roster" data-drag="fighter"
-      aria-label="${esc(f.name)}, beats ${winsOf(i)} of 7${i === t ? ', today\'s underdog' : ''}">
+      aria-label="${esc(f.name)}${i === t ? ', today\'s underdog' : ''}">
       ${i === t ? '<span class="ud-star" aria-hidden="true" title="Today\'s underdog">⭐</span>' : ''}
       <span class="emo" aria-hidden="true">${f.emoji}</span>
       <span class="nm">${esc(f.name)}</span>
-      <span class="rec">${winsOf(i)}–${7 - winsOf(i)}</span>
     </button>`).join('');
 }
 
@@ -120,7 +118,7 @@ function buildChart() {
   const t = S.puzzle.target;
   let html = '<thead><tr><th scope="col" class="corner"><span class="sr">Fighter</span></th>';
   for (let j = 0; j < n; j++) html += `<th scope="col" class="${j === t ? 'is-t' : ''}" data-col="${j}" title="${esc(F(j).name)}">${em(j)}</th>`;
-  html += '<th scope="col" class="w">W</th></tr></thead><tbody>';
+  html += '</tr></thead><tbody>';
   for (let i = 0; i < n; i++) {
     html += `<tr data-row="${i}" class="${i === t ? 'is-t' : ''}"><th scope="row"><button type="button" class="rowbtn" data-f="${i}" data-role="chart" aria-label="${esc(F(i).name)}">${em(i)}</button></th>`;
     for (let j = 0; j < n; j++) {
@@ -130,7 +128,7 @@ function buildChart() {
         html += `<td class="${w ? 'yes' : 'no'}" data-col="${j}" aria-label="${esc(F(i).name)} ${w ? 'beats' : 'loses to'} ${esc(F(j).name)}">${w ? '✓' : '✗'}</td>`;
       }
     }
-    html += `<td class="w">${winsOf(i)}</td></tr>`;
+    html += '</tr>';
   }
   $('#chart').innerHTML = html + '</tbody>';
 }

@@ -762,3 +762,14 @@ body.is-locked .slot-x { display: none; }
 .ud-star { width: 30px; height: 30px; top: -14px; font-size: 17px; border-width: 2.5px; }
 @media (max-width: 759px) { .bench .ud-star { width: 27px; height: 27px; top: -13px; font-size: 15px; } }
 .drag-ghost.as-card .ud-star { top: -15px; }
+/* star badge: white like the ✕ badge, with a gold outline (gold = underdog, as in the spotlight ring) */
+.ud-star { border-color: var(--gold); }
+/* two-sided bracket on any large screen: emoji over name (same as phones), so names never get cut off */
+@media (min-width: 760px) {
+  .slot { flex-direction: column; gap: 0; padding: 4px; }
+  .slot .emo { font-size: 27px; }
+  .slot .nm { font-size: 12px; }
+}
+@media (min-width: 1200px) { .slot .emo { font-size: 30px; } .slot .nm { font-size: 13px; } }
+/* the gold-ringed star lives only in the Fighters row (and on the dragged card) */
+.slot .ud-star { display: none; }
