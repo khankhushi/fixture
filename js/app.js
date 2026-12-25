@@ -1,5 +1,5 @@
 import { generatePuzzle, simulate, todayDayNumber, findSolution } from './engine.js';
-import { initStorage, getGame, saveGame, logAttempt, getSeenHelp, setSeenHelp, loadStats, displayStreak, hasSavedLogin } from './storage.js';
+import { initStorage, getGame, saveGame, logAttempt, getSeenHelp, setSeenHelp, loadStats, displayStreak, hasSavedLogin, hasCache, flushPending, isOnline } from './storage.js';
 import { buildShareText, shareText, attemptSquare } from './share.js';
 
 const MAX_ATTEMPTS = 5;
@@ -892,7 +892,9 @@ function init() {
     document.body.classList.toggle('is-restoring', on);
     renderControls(); applyHighlights();
   };
-  if (hasSavedLogin()) setRestoring(true);
+  // with a copy on this device the board is already up to date; only wait when there's none
+  if (hasSavedLogin() && !hasCache()) setRestoring(true);
+  else if (S.done) toast(S.won ? 'You fixed today\'s draw! 🏆' : 'Today\'s fixture is over — try a practice puzzle.', 2600);
   const restoreTimer = setTimeout(() => setRestoring(false), 8000); // never lock the game for long
 
   let helpDecided = false;
@@ -902,22 +904,37 @@ function init() {
     if (!getSeenHelp() && !document.querySelector('dialog[open]') && !S.attempts.length) openModal('#helpModal');
   };
   const helpTimer = setTimeout(decideHelp, 2500); // don't keep a new player waiting
-  initStorage().then(() => {
-    if (S.mode === 'daily' && !S.playing) {
-      const saved = getGame(S.day);
-      const untouched = !S.attempts.length && S.bracket.every((x) => x == null);
-      if (saved && (untouched || saved.done || (saved.attempts || []).length > S.attempts.length)) {
-        loadDaily();
-        if (S.done) toast(S.won ? 'You fixed today\'s draw! 🏆' : 'Today\'s fixture is over — try a practice puzzle.', 2600);
-      } else if (!untouched) {
-        save(); // progress made before saving was ready
-      }
+  // bring the board up to date with what's saved (used on load and whenever the tab comes back)
+  const applySaved = (announce) => {
+    if (S.mode !== 'daily' || S.playing) return;
+    if (S.day !== todayDayNumber()) return; // tick() moves to the new day
+    const saved = getGame(S.day);
+    const untouched = !S.attempts.length && S.bracket.every((x) => x == null);
+    if (saved && (untouched || (saved.done && !S.done) || (saved.attempts || []).length > S.attempts.length)) {
+      loadDaily();
+      if (announce && S.done) toast(S.won ? 'You fixed today\'s draw! 🏆' : 'Today\'s fixture is over — try a practice puzzle.', 2600);
+    } else if (!untouched && isOnline()) {
+      save(); // progress made before saving was ready
     }
+  };
+  initStorage().then(() => {
+    applySaved(true);
     clearTimeout(restoreTimer);
     setRestoring(false);
     clearTimeout(helpTimer);
     decideHelp();
   });
+
+  // Phones pause background tabs. Save before the tab is hidden, and re-check the saved
+  // game when it comes back (or when the network returns after a failed first load).
+  const resync = () => { initStorage({ tries: 3 }).then((ok) => { if (ok) applySaved(false); }); };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushPending();
+    else resync();
+  });
+  window.addEventListener('pagehide', flushPending);
+  window.addEventListener('pageshow', (e) => { if (e.persisted) resync(); });
+  window.addEventListener('online', resync);
 }
 
 init();

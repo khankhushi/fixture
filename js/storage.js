@@ -1,7 +1,8 @@
 // Player data lives in Supabase. Each visitor is signed in anonymously; row-level
 // security keeps every player to their own rows. This talks to Supabase's REST API
-// directly (no client library) so the game loads fast. Only the login token is kept
-// in the browser. If Supabase is unreachable, the game still plays (in memory only).
+// directly (no client library) so the game loads fast. Supabase is the main record; the
+// browser also keeps a copy of this player's games so the board shows instantly on open
+// (and still works offline), then syncs with Supabase in the background.
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
 const AUTH_KEY = 'fixture-auth'; // same key the old client used, so existing players keep their login
@@ -11,6 +12,27 @@ let online = false;
 const games = new Map(); // day -> { bracket, attempts, done, won }
 let seenHelp = false;
 const pending = new Map(); // day -> timer for debounced game upserts
+const CACHE_KEY = 'fixture-games';
+let cached = false;
+
+// load the on-device copy straight away, before any network call
+try {
+  const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+  if (c && c.games && typeof c.games === 'object') {
+    for (const [d, g] of Object.entries(c.games)) if (g && Array.isArray(g.bracket)) games.set(Number(d), g);
+    seenHelp = !!c.seenHelp;
+    cached = true;
+  }
+} catch { /* no copy */ }
+let cacheTimer = null;
+function writeCache() {
+  clearTimeout(cacheTimer);
+  cacheTimer = setTimeout(() => {
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ games: Object.fromEntries(games), seenHelp })); } catch { /* not saved */ }
+  }, 0);
+}
+/** True when this device has a copy of the player's games (so nothing to wait for). */
+export const hasCache = () => cached;
 
 export const isOnline = () => online;
 /** True when this browser has played before (so there may be saved progress to wait for). */
@@ -30,7 +52,7 @@ async function authCall(path, body) {
     headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
-  if (!res.ok) throw new Error(`auth ${path} ${res.status}`);
+  if (!res.ok) { const e = new Error(`auth ${path} ${res.status}`); e.status = res.status; throw e; }
   const d = await res.json();
   return { ...d, expires_at: d.expires_at || Math.floor(Date.now() / 1000) + (d.expires_in || 3600) };
 }
@@ -39,7 +61,23 @@ async function ensureSession() {
   const now = Math.floor(Date.now() / 1000);
   if (session && session.expires_at - 60 > now) return session;
   if (session?.refresh_token) {
-    try { writeSession(await authCall('token?grant_type=refresh_token', { refresh_token: session.refresh_token })); return session; } catch { /* fall through */ }
+    try {
+      writeSession(await authCall('token?grant_type=refresh_token', { refresh_token: session.refresh_token }));
+      return session;
+    } catch (err) {
+      // A network hiccup (common when a phone wakes a tab) must never replace the player:
+      // keep the login and let the caller try again later.
+      if (!err.status || err.status >= 500 || err.status === 429) throw err;
+      // Another tab may have just refreshed the same login; use its newer token if so.
+      const stored = readSession();
+      if (stored && stored.refresh_token !== session.refresh_token) {
+        session = stored;
+        if (session.expires_at - 60 > now) return session;
+        writeSession(await authCall('token?grant_type=refresh_token', { refresh_token: session.refresh_token }));
+        return session;
+      }
+      // the login really is gone (revoked or expired); only then start a new player
+    }
   }
   writeSession(await authCall('signup', {})); // new anonymous player
   return session;
@@ -55,13 +93,32 @@ async function rest(path, { method = 'GET', body, prefer } = {}) {
   return res.status === 204 ? null : res.json().catch(() => null);
 }
 
-export async function initStorage() {
+let syncing = null;
+/**
+ * Sign in and load this player's saved games. Safe to call again (e.g. when a phone
+ * brings the tab back); it retries a few times, because a just-woken phone often has
+ * no network for the first second or two.
+ */
+export function initStorage({ tries = 4 } = {}) {
   if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     console.warn('Fixture: Supabase is not configured (js/config.js); progress is not saved.');
-    return false;
+    return Promise.resolve(false);
   }
+  if (!syncing) {
+    syncing = (async () => {
+      for (let i = 0; i < tries; i += 1) {
+        if (i) await new Promise((r) => setTimeout(r, 700 * 2 ** (i - 1))); // 0.7s, 1.4s, 2.8s
+        if (await loadOnce()) return true;
+      }
+      return false;
+    })().finally(() => { syncing = null; });
+  }
+  return syncing;
+}
+
+async function loadOnce() {
   try {
-    session = readSession();
+    session = session || readSession();
     await ensureSession();
     uid = session.user?.id;
     if (!uid) throw new Error('no user id');
@@ -81,19 +138,35 @@ export async function initStorage() {
     ]);
     const helpSeenBeforeLoad = seenHelp;
     seenHelp = seenHelp || !!player?.[0]?.seen_help;
+    const remoteDays = new Set();
     for (const r of rows || []) {
+      remoteDays.add(r.day);
       const remote = { bracket: r.bracket, attempts: r.attempts || [], done: r.done, won: r.won };
       const local = games.get(r.day);
       // never lose played attempts: keep whichever copy has played further
+      if (pending.has(r.day) && !remote.done) continue; // a newer local change is about to be saved
       if (!local || remote.done || remote.attempts.length >= (local.attempts || []).length) games.set(r.day, remote);
     }
     online = true;
+    // anything played on this device that the server doesn't have yet (e.g. offline): send it
+    for (const [d, g] of games) {
+      const r = (rows || []).find((x) => x.day === d);
+      if (!pending.has(d) && (!remoteDays.has(d) || (!r.done && (g.done || (g.attempts || []).length > (r.attempts || []).length)))) flushGame(d);
+    }
+    cached = true;
+    writeCache();
     if (helpSeenBeforeLoad && !player?.[0]?.seen_help) { seenHelp = false; setSeenHelp(); }
   } catch (err) {
-    console.error('Fixture: could not connect to Supabase; progress is not saved.', err);
-    online = false;
+    console.error('Fixture: could not connect to Supabase; will try again.', err);
+    if (!online) return false; // was never connected
+    return true; // already loaded once; keep saving with what we have
   }
   return online;
+}
+
+/** Send any waiting saves now (the page is being hidden or closed). */
+export function flushPending() {
+  for (const [day, t] of pending) { clearTimeout(t); flushGame(day); }
 }
 
 export function getGame(day) {
@@ -103,6 +176,7 @@ export function getGame(day) {
 /** Save today's game state (debounced). */
 export function saveGame(day, state) {
   games.set(day, state);
+  writeCache();
   if (!online) return;
   clearTimeout(pending.get(day));
   pending.set(day, setTimeout(() => flushGame(day), state.done ? 0 : 600));
@@ -144,6 +218,7 @@ export function getSeenHelp() {
 export async function setSeenHelp() {
   if (seenHelp) return;
   seenHelp = true;
+  writeCache();
   if (!online) return;
   try { await rest(`players?id=eq.${uid}`, { method: 'PATCH', prefer: 'return=minimal', body: { seen_help: true } }); }
   catch (err) { console.error('Fixture: saving help flag failed', err); }
