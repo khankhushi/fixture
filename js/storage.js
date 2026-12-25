@@ -13,6 +13,25 @@ const games = new Map(); // day -> { bracket, attempts, done, won }
 let seenHelp = false;
 const pending = new Map(); // day -> timer for debounced game upserts
 const CACHE_KEY = 'fixture-games';
+const TESTER_KEY = 'fixture-tester';
+
+// The owners open the site once per device with ?me (e.g. khankhushi.github.io/fixture/?me).
+// That device is then added to the testers table so it's left out of the player counts. The ?me is
+// taken out of the address bar straight away, so it never ends up in a shared link.
+// Local copies (localhost) are always testers.
+let tester = false;
+let testerSent = false;
+try {
+  const url = new URL(location.href);
+  if (url.searchParams.has('me')) {
+    tester = true;
+    url.searchParams.delete('me');
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    try { localStorage.setItem(TESTER_KEY, '1'); } catch { /* marked for this visit only */ }
+  }
+  if (['localhost', '127.0.0.1', ''].includes(location.hostname)) tester = true;
+  if (localStorage.getItem(TESTER_KEY) === '1') tester = true;
+} catch { /* not marked */ }
 let cached = false;
 
 // load the on-device copy straight away, before any network call
@@ -136,6 +155,12 @@ async function loadOnce() {
       // games need the player row (foreign key) only for writes; reading can run in parallel
       rest('games?select=day,bracket,attempts,done,won&order=day.asc'),
     ]);
+    // owners' devices (opened with ?me) go in the separate testers table; needs the player row first
+    if (tester && !testerSent) {
+      testerSent = true;
+      rest('testers', { method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal', body: { player_id: uid } })
+        .catch((err) => { testerSent = false; console.error('Fixture: marking tester failed', err); });
+    }
     const helpSeenBeforeLoad = seenHelp;
     seenHelp = seenHelp || !!player?.[0]?.seen_help;
     const remoteDays = new Set();
