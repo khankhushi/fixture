@@ -26,6 +26,51 @@ const POOL = [
   { id: 'monkey', emoji: '🐵', name: 'Monkey' },
 ];
 
+// From puzzle #3 on, fighters come from colourful groups. Animals in the same group look
+// alike (same colour or shape), so a puzzle takes at most one from each group.
+const FIRST_COLOUR_PUZZLE = 3; // #1 and #2 were already played with POOL; keep them unchanged
+const COLOUR_GROUPS = [
+  [ // orange
+    { id: 'lion', emoji: '🦁', name: 'Lion' }, { id: 'tiger', emoji: '🐯', name: 'Tiger' },
+    { id: 'fox', emoji: '🦊', name: 'Fox' }, { id: 'giraffe', emoji: '🦒', name: 'Giraffe' },
+  ],
+  [ // green
+    { id: 'frog', emoji: '🐸', name: 'Frog' }, { id: 'croc', emoji: '🐊', name: 'Croc' },
+    { id: 'snake', emoji: '🐍', name: 'Snake' }, { id: 'turtle', emoji: '🐢', name: 'Turtle' },
+  ],
+  [ // red
+    { id: 'crab', emoji: '🦀', name: 'Crab' }, { id: 'ladybug', emoji: '🐞', name: 'Ladybug' },
+  ],
+  [ // pink
+    { id: 'flamingo', emoji: '🦩', name: 'Flamingo' }, { id: 'pig', emoji: '🐷', name: 'Pig' },
+    { id: 'octopus', emoji: '🐙', name: 'Octopus' },
+  ],
+  [ // blue
+    { id: 'dolphin', emoji: '🐬', name: 'Dolphin' }, { id: 'whale', emoji: '🐳', name: 'Whale' },
+    { id: 'butterfly', emoji: '🦋', name: 'Butterfly' },
+  ],
+  [ // yellow
+    { id: 'bee', emoji: '🐝', name: 'Bee' }, { id: 'chick', emoji: '🐥', name: 'Chick' },
+  ],
+  [ // black and white
+    { id: 'panda', emoji: '🐼', name: 'Panda' }, { id: 'penguin', emoji: '🐧', name: 'Penguin' },
+    { id: 'zebra', emoji: '🦓', name: 'Zebra' },
+  ],
+  [ // many colours
+    { id: 'parrot', emoji: '🦜', name: 'Parrot' }, { id: 'fish', emoji: '🐠', name: 'Fish' },
+    { id: 'peacock', emoji: '🦚', name: 'Peacock' },
+  ],
+  [ // brown
+    { id: 'monkey', emoji: '🐵', name: 'Monkey' }, { id: 'bear', emoji: '🐻', name: 'Bear' },
+    { id: 'owl', emoji: '🦉', name: 'Owl' }, { id: 'scorpion', emoji: '🦂', name: 'Scorpion' },
+  ],
+];
+
+function pickFighters(n, rnd) {
+  if (n < FIRST_COLOUR_PUZZLE) return shuffle(POOL, rnd).slice(0, 8);
+  return shuffle(COLOUR_GROUPS, rnd).slice(0, 8).map((g) => g[Math.floor(rnd() * g.length)]);
+}
+
 // ---------- dates ----------
 function utcDays(y, m, d) {
   return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
@@ -193,7 +238,7 @@ function naiveFails(beats, target, rnd) {
 export function generatePuzzle(n) {
   const rnd = mulberry32(hashString('underdog:' + n));
   const difficulty = difficultyFor(n);
-  const fighters = shuffle(POOL, rnd).slice(0, 8);
+  const fighters = pickFighters(n, rnd);
   const target = Math.floor(rnd() * 8);
 
   let rule = RULES[difficulty];
