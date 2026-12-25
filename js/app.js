@@ -1,6 +1,6 @@
 import { generatePuzzle, simulate, todayDayNumber, findSolution } from './engine.js';
 import { initStorage, getGame, saveGame, logAttempt, setSeenHelp, loadStats, displayStreak, hasSavedLogin, hasCache, flushPending, isOnline } from './storage.js';
-import { buildShareText, shareText, attemptSquare } from './share.js';
+import { buildShareText, shareText, shareWhatsApp, pageUrl, attemptSquare } from './share.js';
 
 const MAX_ATTEMPTS = 5;
 const SHOW_NUMBER_FROM = 1; // first puzzle number shown in the header and share text
@@ -605,7 +605,9 @@ function endContent() {
     }
   }
   if (daily) {
-    html += `<button type="button" class="btn primary wide" data-action="share" autofocus>Share result 📣</button>
+    html += `<p class="share-nudge">Send it to a friend. Can they fix it?</p>
+      <button type="button" class="btn primary wide" data-action="share" autofocus>Challenge a friend 📣</button>
+      <button type="button" class="btn wa wide" data-action="whatsapp">Send on WhatsApp</button>
       <p class="next">Next fixture in <strong class="countdown">--:--:--</strong></p>
       <button type="button" class="btn ghost wide" data-action="practice">Play a practice puzzle</button>`;
   } else {
@@ -631,9 +633,22 @@ function openEndModal() {
   openModal('#endModal');
 }
 
+function resultText() {
+  return buildShareText({ day: S.day >= SHOW_NUMBER_FROM ? S.day : null, emoji: em(S.puzzle.target), attempts: S.attempts, won: S.won, max: MAX_ATTEMPTS });
+}
+
+// before finishing: invite someone to try today's puzzle
+async function doInvite() {
+  const t = S.puzzle.target;
+  const text = `Can you get ${label(t)} to win today's tournament? A 1-minute daily puzzle.\n${pageUrl()}`;
+  const r = await shareText(text);
+  if (r === 'copied') toast('Link copied. Send it to a friend!');
+  else if (r === 'failed') toast('Could not copy — sorry!');
+}
+
 async function doShare() {
   if (S.mode !== 'daily' || !S.done) return;
-  const text = buildShareText({ day: S.day >= SHOW_NUMBER_FROM ? S.day : null, emoji: em(S.puzzle.target), attempts: S.attempts, won: S.won, max: MAX_ATTEMPTS });
+  const text = resultText();
   const r = await shareText(text);
   if (r === 'copied') toast('Copied!');
   else if (r === 'failed') toast('Could not copy — sorry!');
@@ -659,7 +674,7 @@ function renderStats() {
     <h3 class="dist-title">Wins by attempt</h3>
     <div class="bars">${bars}</div>
     ${S.mode === 'daily' && S.done
-      ? `<button type="button" class="btn primary wide" data-action="share">Share result 📣</button><p class="next">Next fixture in <strong class="countdown">--:--:--</strong></p>`
+      ? `<button type="button" class="btn primary wide" data-action="share">Challenge a friend 📣</button><button type="button" class="btn wa wide" data-action="whatsapp">Send on WhatsApp</button><p class="next">Next fixture in <strong class="countdown">--:--:--</strong></p>`
       : `<p class="next muted">${S.mode === 'practice' ? 'Practice games don\'t count.' : 'Finish today\'s fixture to add to your stats.'}</p>`}`;
   tick();
 }
@@ -757,6 +772,8 @@ function wire() {
       const a = act.dataset.action;
       if (a === 'close') closeModals();
       else if (a === 'share') doShare();
+      else if (a === 'whatsapp') { if (S.mode === 'daily' && S.done) shareWhatsApp(resultText()); }
+      else if (a === 'invite') doInvite();
       else if (a === 'quick') { if (S.bracket.every((x) => x != null)) play(); else autoFill(); }
       else if (a === 'practice') startPractice();
       else if (a === 'daily') { if (!S.playing) { closeModals(); loadDaily(); window.scrollTo({ top: 0 }); } }

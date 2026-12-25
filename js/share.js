@@ -15,7 +15,8 @@ export function buildShareText({ day, emoji, attempts, won, max = 5 }) {
   const score = won ? `${attempts.length}/${max}` : `X/${max}`;
   // always 5 squares: one per try played, grey for the tries a win didn't need
   const squares = attempts.map(attemptSquare).join('') + UNUSED_SQUARE.repeat(Math.max(0, max - attempts.length));
-  return `Fixture${day ? ` #${day}` : ''} ${emoji} ${score}\n${squares}\n${pageUrl()}`;
+  const dare = won ? `I fixed it in ${score} — can you?` : `I couldn't fix it today — can you?`;
+  return `Fixture${day ? ` #${day}` : ''} ${emoji} ${score}\n${squares}\n${dare}\n${pageUrl()}`;
 }
 
 async function copy(text) {
@@ -39,6 +40,11 @@ async function copy(text) {
   } catch {
     return false;
   }
+}
+
+/** Opens WhatsApp (the app on phones, WhatsApp Web on computers) with the text ready to send. */
+export function shareWhatsApp(text) {
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
 }
 
 /** Returns 'shared' | 'copied' | 'cancelled' | 'failed'. */

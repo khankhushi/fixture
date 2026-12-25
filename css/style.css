@@ -416,6 +416,10 @@ h1, h2, h3 { margin: 0; line-height: 1.15; }
 .end-card { text-align: center; }
 .end-emoji { font-size: 48px; text-align: center; line-height: 1; margin-bottom: 4px; }
 .squares { font-size: 26px; letter-spacing: 4px; text-align: center; margin: 6px 0; }
+.share-nudge { margin: 12px 0 0; text-align: center; font-weight: 800; }
+.btn.wa { background: #25d366; color: #0b2e17; border-color: #1b1726; }
+@media (hover: hover) and (pointer: fine) { .btn.wa { display: none; } } /* phones only */
+.invite-link { display: block; margin: 0 auto; }
 .next { text-align: center; margin: 12px 0 0; font-size: 14px; }
 .countdown { font-variant-numeric: tabular-nums; font-size: 16px; }
 .solution { margin: 12px auto 4px; padding: 10px; border-radius: 12px; border: 2px dashed var(--line); text-align: center; }
