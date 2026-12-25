@@ -191,6 +191,11 @@ h1, h2, h3 { margin: 0; line-height: 1.15; }
 .spot-text h2 { font-size: clamp(19px, 5vw, 24px); font-weight: 800; }
 .spot-record { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
 .spot-record strong { color: var(--ink); }
+.spot-text { min-width: 0; }
+.spot-rule { margin: 6px 0 4px; font-size: 14px; color: var(--muted); }
+.spot-matchups { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 18px; line-height: 1.5; }
+.spot-matchups .fi-row { white-space: normal; }
+.quick-btn { margin-top: 10px; min-height: 44px; }
 
 /* ---------- roster ---------- */
 .roster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -815,3 +820,33 @@ body.is-restoring .board-card .bracket-wrap { opacity: 0.45; transition: opacity
 body.is-restoring .board-card .fi-prompt { animation: restoring 1.2s ease-in-out infinite; }
 @keyframes restoring { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { body.is-restoring .board-card .fi-prompt { animation: none; } }
+
+/* ---------- phone-friendly layout ---------- */
+@media (max-width: 759px) {
+  .tagline { display: none; }
+  /* top card: small emoji beside the title; the tip, matchups and button use the full width */
+  .spotlight { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; }
+  .spot-text { display: contents; }
+  .spotlight .spot-emoji { grid-column: 1; grid-row: 1 / span 2; width: 52px; height: 52px; font-size: 32px; }
+  .spotlight .eyebrow { grid-column: 2; grid-row: 1; align-self: end; }
+  #spotTitle { grid-column: 2; grid-row: 2; align-self: start; }
+  .spot-rule, .spot-matchups, .quick-btn { grid-column: 1 / -1; }
+  .spot-rule { margin-top: 10px; }
+  .quick-btn { width: 100%; }
+  /* the tip already shows in the fighters bar; don't repeat it under the board */
+  .board-hint.is-dup { display: none; }
+  /* a shorter board */
+  .bracket { grid-template-rows: auto repeat(8, minmax(48px, auto)); }
+  .slot.qf, .slot.res { min-height: 50px; }
+  .champ-slot { min-height: 54px; }
+  /* Clear, Auto-fill and Play stay on screen at the bottom while you build the draw */
+  .controls {
+    position: sticky; bottom: 0; z-index: 5;
+    grid-template-columns: 1fr 1fr 1.5fr;
+    margin: 12px -14px 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    background: var(--surface); border-top: 2px solid var(--line);
+  }
+  .controls #playBtn { grid-column: auto; font-size: 15px; padding-inline: 8px; }
+  .controls .btn { padding-inline: 6px; font-size: 14px; line-height: 1.1; white-space: nowrap; }
+}
+@media (max-width: 380px) { .controls .btn, .controls #playBtn { font-size: 13px; } }

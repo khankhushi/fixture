@@ -158,8 +158,9 @@ async function loadOnce() {
     // owners' devices (opened with ?me) go in the separate testers table; needs the player row first
     if (tester && !testerSent) {
       testerSent = true;
-      rest('testers', { method: 'POST', prefer: 'resolution=ignore-duplicates,return=minimal', body: { player_id: uid } })
-        .catch((err) => { testerSent = false; console.error('Fixture: marking tester failed', err); });
+      // a plain insert: players may only add rows, not read them, so "already marked" comes back as 409
+      rest('testers', { method: 'POST', prefer: 'return=minimal', body: { player_id: uid } })
+        .catch((err) => { if (!/ 409$/.test(err.message)) { testerSent = false; console.error('Fixture: marking tester failed', err); } });
     }
     const helpSeenBeforeLoad = seenHelp;
     seenHelp = seenHelp || !!player?.[0]?.seen_help;

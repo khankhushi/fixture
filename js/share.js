@@ -1,5 +1,5 @@
 // Share text + clipboard / native share.
-export const SQUARES = ['🟥', '🟧', '🟨']; // out in QF, out in SF, lost the Final
+export const SQUARES = ['🟥', '🟧', '🟨']; // out in round 1, out in round 2, lost the final
 export const WIN_SQUARE = '🟩';
 export const UNUSED_SQUARE = '⬜'; // tries left over after a win
 

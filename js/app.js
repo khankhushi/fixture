@@ -1,11 +1,11 @@
 import { generatePuzzle, simulate, todayDayNumber, findSolution } from './engine.js';
-import { initStorage, getGame, saveGame, logAttempt, getSeenHelp, setSeenHelp, loadStats, displayStreak, hasSavedLogin, hasCache, flushPending, isOnline } from './storage.js';
+import { initStorage, getGame, saveGame, logAttempt, setSeenHelp, loadStats, displayStreak, hasSavedLogin, hasCache, flushPending, isOnline } from './storage.js';
 import { buildShareText, shareText, attemptSquare } from './share.js';
 
 const MAX_ATTEMPTS = 5;
 const SHOW_NUMBER_FROM = 1; // first puzzle number shown in the header and share text
-const ROUND_NAMES = ['Quarterfinal', 'Semifinal', 'Final'];
-const ROUND_SHORT = ['QF', 'Semi', 'Final'];
+const ROUND_NAMES = ['first round', 'second round', 'final'];
+const ROUND_SHORT = ROUND_NAMES;
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -139,8 +139,8 @@ function buildChart() {
 function buildBracket() {
   // Grid cells: qf0..7 (interactive), sf0..3, f0..1, champ. Labels are placed by CSS.
   let html = `
-    <div class="lab lab-qf">Quarters</div><div class="lab lab-sf">Semis</div><div class="lab lab-f">Final</div><div class="lab lab-c">Champ</div>
-    <div class="lab lab-f2">Final</div><div class="lab lab-sf2">Semis</div><div class="lab lab-qf2">Quarters</div>`;
+    <div class="lab lab-qf">Round 1</div><div class="lab lab-sf">Round 2</div><div class="lab lab-f">Final</div><div class="lab lab-c">Winner</div>
+    <div class="lab lab-f2">Final</div><div class="lab lab-sf2">Round 2</div><div class="lab lab-qf2">Round 1</div>`;
   for (let i = 0; i < 8; i++) html += `<div class="cell qf${i}"><button type="button" class="slot qf" data-slot="${i}" data-drag="slot"></button></div>`;
   for (let i = 0; i < 4; i++) html += `<div class="cell sf${i}"><div class="slot res" data-r="1" data-i="${i}"></div></div>`;
   for (let i = 0; i < 2; i++) html += `<div class="cell f${i}"><div class="slot res" data-r="2" data-i="${i}"></div></div>`;
@@ -200,6 +200,12 @@ function renderSpotlight() {
   $('#spotEmoji').textContent = em(t);
   $('.spotlight .eyebrow').textContent = S.mode === 'practice' ? 'The underdog' : "Today's underdog";
   $('#spotTitle').innerHTML = `Make <span class="nowrap">${esc(label(t))}</span> win the tournament`;
+  // the underdog's matchups, always on show, so the first try isn't a blind guess
+  $('#spotRule').textContent = `Two animals fight, the winner moves on. Keep ${label(t)} away from the ones it loses to.`;
+  const beats = [], loses = [];
+  for (let j = 0; j < 8; j++) if (j !== t) (S.puzzle.beats[t][j] ? beats : loses).push(`<span class="fi-emo" title="${esc(F(j).name)}">${em(j)}</span>`);
+  $('#spotMatchups').innerHTML = `<span class="fi-row"><span class="fi-ok">${em(t)} beats</span> ${beats.join(' ') || '—'}</span>
+    <span class="fi-row"><span class="fi-bad">${em(t)} loses to</span> ${loses.join(' ') || '—'}</span>`;
 }
 
 function renderRoster() {
@@ -249,6 +255,11 @@ function renderControls() {
   $('#autoBtn').disabled = locked || full;
   $('#playBtn').textContent = S.done ? (S.won ? 'Champion! 🏆' : 'Game over') : `Play ▶`;
   $('#controls').classList.toggle('is-done', S.done);
+  // quick start near the top: one tap for a random draw, a second tap to play it
+  const quick = $('#quickBtn');
+  quick.hidden = S.done || S.attempts.length > 0 || S.restoring;
+  quick.disabled = S.playing;
+  quick.textContent = full ? 'Play ▶' : '🎲 Random draw';
   document.body.classList.toggle('is-locked', locked);
 
   $('#boardHint').textContent = currentHint();
@@ -271,7 +282,7 @@ function currentHint() {
   else if (!full && S.justPlaced != null) { const n = S.bracket.filter((x) => x == null).length; hint = `${label(S.justPlaced)} is in slot ${S.bracket.indexOf(S.justPlaced) + 1}. Tap the next fighter, ${n} to go.`; }
   else if (!full) hint = `Tap a fighter to add it to the draw. ${S.bracket.filter((x) => x == null).length} to go.`;
   else if (!S.result && S.justPlaced != null) hint = `All 8 are in. Tap two slots to swap them, then press Play.`;
-  else if (S.result && !S.result.won) hint = `Tweak the draw and go again — ${left} ${left === 1 ? 'try' : 'tries'} left.`;
+  else if (S.result && !S.result.won) hint = `${S.result.targetOut ? `${label(S.result.targetOut.by)} knocked out ${em(S.puzzle.target)} in the ${ROUND_NAMES[S.result.targetOut.round]}. ` : ''}Change the draw and go again: ${left} ${left === 1 ? 'try' : 'tries'} left.`;
   else hint = `All set — ${left} ${left === 1 ? 'try' : 'tries'} left. Press Play!`;
   return hint;
 }
@@ -333,6 +344,7 @@ function applyHighlights() {
   $$('#chart [data-col]').forEach((c) => c.classList.toggle('hl-col', focus != null && +c.dataset.col === focus));
 
   const info = $('#focusInfo');
+  $('#boardHint').classList.toggle('is-dup', focus == null); // same text as the fighters bar
   if (focus == null) {
     info.innerHTML = `<span class="fi-prompt">👉 ${esc(currentHint())}</span>`;
     return;
@@ -745,6 +757,7 @@ function wire() {
       const a = act.dataset.action;
       if (a === 'close') closeModals();
       else if (a === 'share') doShare();
+      else if (a === 'quick') { if (S.bracket.every((x) => x != null)) play(); else autoFill(); }
       else if (a === 'practice') startPractice();
       else if (a === 'daily') { if (!S.playing) { closeModals(); loadDaily(); window.scrollTo({ top: 0 }); } }
       else if (a === 'load') {
@@ -897,13 +910,6 @@ function init() {
   else if (S.done) toast(S.won ? 'You fixed today\'s draw! 🏆' : 'Today\'s fixture is over — try a practice puzzle.', 2600);
   const restoreTimer = setTimeout(() => setRestoring(false), 8000); // never lock the game for long
 
-  let helpDecided = false;
-  const decideHelp = () => {
-    if (helpDecided || S.restoring) return;
-    helpDecided = true;
-    if (!getSeenHelp() && !document.querySelector('dialog[open]') && !S.attempts.length) openModal('#helpModal');
-  };
-  const helpTimer = setTimeout(decideHelp, 2500); // don't keep a new player waiting
   // bring the board up to date with what's saved (used on load and whenever the tab comes back)
   const applySaved = (announce) => {
     if (S.mode !== 'daily' || S.playing) return;
@@ -921,8 +927,6 @@ function init() {
     applySaved(true);
     clearTimeout(restoreTimer);
     setRestoring(false);
-    clearTimeout(helpTimer);
-    decideHelp();
   });
 
   // Phones pause background tabs. Save before the tab is hidden, and re-check the saved
