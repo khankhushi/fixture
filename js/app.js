@@ -223,6 +223,10 @@ function renderBoard() {
     const el = slotEl(0, i);
     setSlotFighter(el, S.bracket[i]);
     el.classList.toggle('selected', S.sel?.kind === 'slot' && S.sel.slot === i);
+    // the selected fighter gets a ⇄ button: swapping two placed fighters is always a deliberate step
+    if (S.sel?.kind === 'slot' && S.sel.slot === i && S.bracket[i] != null && canEdit()) {
+      el.insertAdjacentHTML('beforeend', `<span class="slot-swap${S.sel.swap ? ' is-on' : ''}" data-action="swapmode" aria-hidden="true" title="Swap with another fighter">⇄</span>`);
+    }
     el.setAttribute('aria-label', `Slot ${i + 1}: ${S.bracket[i] == null ? 'empty' : F(S.bracket[i]).name + (S.bracket[i] === S.puzzle.target ? ' (underdog)' : '')}`);
   }
   for (const [r, n] of [[1, 4], [2, 2], [3, 1]]) for (let i = 0; i < n; i++) setSlotFighter(slotEl(r, i), null);
@@ -276,12 +280,15 @@ function currentHint() {
   if (S.restoring) hint = 'Loading your game…';
   else if (S.playing) hint = 'Fight! Tap the board to skip.';
   else if (S.done) hint = S.won ? (S.mode === 'daily' ? 'Fixed it. See you tomorrow.' : 'Fixed it!') : (S.mode === 'daily' ? 'No attempts left today.' : 'No attempts left.');
-  else if (S.sel?.kind === 'fighter') hint = `Now tap a slot to move ${label(S.sel.f)} there.`;
+  else if (S.sel?.kind === 'fighter') hint = `Tap an empty slot to put ${label(S.sel.f)} there.`;
   else if (S.sel?.kind === 'slot' && S.bracket[S.sel.slot] == null) hint = `Now tap a fighter to put in slot ${S.sel.slot + 1}.`;
-  else if (S.sel?.kind === 'slot') hint = `Tap another slot to swap ${label(S.bracket[S.sel.slot])}, or ✕ to take it out.`;
+  else if (S.sel?.kind === 'slot' && S.sel.swap) hint = `Now tap the slot to swap ${label(S.bracket[S.sel.slot])} with.`;
+  else if (S.sel?.kind === 'slot') hint = S.bracket.includes(null)
+    ? `Tap an empty slot to move ${label(S.bracket[S.sel.slot])}, ⇄ to swap it with another, or ✕ to take it out.`
+    : `Tap ⇄ to swap ${label(S.bracket[S.sel.slot])} with another fighter, or ✕ to take it out.`;
   else if (!full && S.justPlaced != null) { const n = S.bracket.filter((x) => x == null).length; hint = `${label(S.justPlaced)} is in slot ${S.bracket.indexOf(S.justPlaced) + 1}. Tap the next fighter, ${n} to go.`; }
   else if (!full) hint = `Tap a fighter to add it to the draw. ${S.bracket.filter((x) => x == null).length} to go.`;
-  else if (!S.result && S.justPlaced != null) hint = `All 8 are in. Tap two slots to swap them, then press Play.`;
+  else if (!S.result && S.justPlaced != null) hint = `All 8 are in. Press Play, or tap a fighter in the draw to move it.`;
   else if (S.result && !S.result.won) hint = `${S.result.targetOut ? `${label(S.result.targetOut.by)} knocked out ${em(S.puzzle.target)} in the ${ROUND_NAMES[S.result.targetOut.round]}. ` : ''}Change the draw and go again: ${left} ${left === 1 ? 'try' : 'tries'} left.`;
   else hint = `All set — ${left} ${left === 1 ? 'try' : 'tries'} left. Press Play!`;
   return hint;
@@ -376,14 +383,23 @@ function canEdit() {
 
 function onFighterTap(f) {
   if (!canEdit()) { S.sel = S.sel?.kind === 'fighter' && S.sel.f === f ? null : { kind: 'fighter', f }; renderRoster(); applyHighlights(); return; }
-  // a slot was picked first: the fighter goes there
-  if (S.sel?.kind === 'slot') { place(f, S.sel.slot); S.sel = null; edited(f); return; }
+  // an empty slot was picked first: the fighter goes there
+  if (S.sel?.kind === 'slot' && S.bracket[S.sel.slot] == null) { place(f, S.sel.slot); S.sel = null; edited(f); return; }
+  // a filled slot was picked: this tap only changes the selection, it never moves anyone
+  if (S.sel?.kind === 'slot') {
+    const at = S.bracket.indexOf(f);
+    S.sel = at >= 0 ? (at === S.sel.slot ? null : { kind: 'slot', slot: at }) : { kind: 'fighter', f };
+    S.justPlaced = null;
+    renderRoster(); renderBoard(); renderControls(); applyHighlights();
+    return;
+  }
   if (S.sel?.kind === 'fighter' && S.sel.f === f) { S.sel = null; renderAll(); return; }
   // one tap: a fighter not yet in the draw drops into the next empty slot
   const empty = S.bracket.indexOf(null);
   if (!S.bracket.includes(f) && empty >= 0) { place(f, empty); S.sel = null; edited(f); return; }
-  // already in the draw: pick it up, so the next slot tapped moves it there
-  S.sel = { kind: 'fighter', f };
+  // already in the draw: select its slot (moving it needs an empty slot or ⇄ Swap)
+  const at = S.bracket.indexOf(f);
+  S.sel = at >= 0 ? { kind: 'slot', slot: at } : { kind: 'fighter', f };
   S.justPlaced = null;
   renderRoster(); renderBoard(); renderControls(); applyHighlights();
 }
@@ -394,21 +410,24 @@ function onSlotTap(slot) {
     if (f != null) { S.sel = { kind: 'fighter', f }; applyHighlights(); }
     return;
   }
-  if (S.sel?.kind === 'fighter') {
-    place(S.sel.f, slot);
-    S.sel = null;
-    edited();
-  } else if (S.sel?.kind === 'slot') {
-    // tapping the same slot again just lets go of it (✕ is the only way to remove)
-    if (S.sel.slot === slot) { S.sel = null; renderRoster(); renderBoard(); renderControls(); applyHighlights(); return; }
+  const filled = S.bracket[slot] != null;
+  const reselect = (sel) => { S.sel = sel; S.justPlaced = null; renderRoster(); renderBoard(); renderControls(); applyHighlights(); };
+  if (S.sel?.kind === 'slot' && S.sel.swap) {
+    // swap mode was switched on with the ⇄ Swap button
+    if (S.sel.slot === slot) { reselect(null); return; }
     swap(S.sel.slot, slot);
     S.sel = null;
     edited();
+  } else if (S.sel?.kind === 'slot' && S.sel.slot === slot) {
+    reselect(null); // tapping the same slot again lets go of it
+  } else if (!filled && S.sel && selectedFighter() != null) {
+    // a fighter is picked and this slot is empty: move it here
+    place(selectedFighter(), slot);
+    S.sel = null;
+    edited();
   } else {
-    // nothing selected: select this slot (empty or filled); the next fighter tapped goes here
-    S.sel = { kind: 'slot', slot };
-    S.justPlaced = null;
-    renderRoster(); renderBoard(); renderControls(); applyHighlights();
+    // anything else only selects this slot; it never moves a fighter
+    reselect({ kind: 'slot', slot });
   }
 }
 
@@ -776,6 +795,9 @@ function wire() {
       else if (a === 'invite') doInvite();
       else if (a === 'quick') { if (S.bracket.every((x) => x != null)) play(); else autoFill(); }
       else if (a === 'practice') startPractice();
+      else if (a === 'swapmode') {
+        if (S.sel?.kind === 'slot' && canEdit()) { S.sel = { ...S.sel, swap: !S.sel.swap }; renderBoard(); renderControls(); applyHighlights(); }
+      }
       else if (a === 'daily') { if (!S.playing) { closeModals(); loadDaily(); window.scrollTo({ top: 0 }); } }
       else if (a === 'load') {
         const at = S.attempts[+act.dataset.i];

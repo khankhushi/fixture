@@ -693,6 +693,16 @@ a.icon-btn, a.btn { display: inline-flex; align-items: center; justify-content: 
 .focus-info > strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .fi-ok, .fi-bad { white-space: nowrap; }
 .fi-prompt { color: var(--ink); font-weight: 600; }
+.slot-swap {
+  position: absolute; top: -9px; left: -9px; z-index: 4;
+  width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 14px; font-weight: 800; line-height: 1;
+  background: var(--surface-2); color: var(--blue); border: 2px solid var(--blue);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); cursor: pointer; touch-action: manipulation;
+}
+.slot-swap::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
+.slot-swap.is-on { background: var(--blue); color: #fff; }
+body.is-locked .slot-swap { display: none; }
 /* Clear asks twice */
 #clearBtn.confirm { border-color: var(--bad); color: var(--bad); }
 /* "already in the draw" marker: a small tag, so it can't be confused with the green ✓ */
