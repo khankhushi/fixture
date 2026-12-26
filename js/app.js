@@ -640,7 +640,7 @@ function resultText() {
 // before finishing: invite someone to try today's puzzle
 async function doInvite() {
   const t = S.puzzle.target;
-  const text = `Can you get ${label(t)} to win today's tournament? A 1-minute daily puzzle.\n${pageUrl()}`;
+  const text = `Can you get ${label(t)} to win today's tournament? A 1-minute daily puzzle.\n${pageUrl(S.day)}`;
   const r = await shareText(text);
   if (r === 'copied') toast('Link copied. Send it to a friend!');
   else if (r === 'failed') toast('Could not copy — sorry!');

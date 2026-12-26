@@ -3,21 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Fixture — daily knockout puzzle</title>
-  <meta name="description" content="Fix the draw. Crown the underdog. A daily knockout-bracket puzzle: arrange 8 fighters so today's underdog lifts the trophy. 5 tries, new puzzle every midnight.">
+  <title>Fixture: a free daily knockout puzzle game</title>
+  <meta name="description" content="Fixture is a free daily puzzle game. Set the knockout draw for 8 fighters so today's underdog wins the tournament. 5 tries, a new puzzle every midnight, no sign-up. Made by Khushi Khan.">
+  <meta name="author" content="Khushi Khan">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <link rel="canonical" href="https://khankhushi.github.io/fixture/">
   <meta name="theme-color" content="#d7263d">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Fixture — daily knockout puzzle">
+  <meta property="og:site_name" content="Fixture">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="Fixture: daily knockout puzzle">
   <meta property="og:description" content="Fix the draw. Crown the underdog. Arrange 8 fighters so the underdog wins it all. 5 tries a day.">
   <meta property="og:url" content="https://khankhushi.github.io/fixture/">
-  <meta property="og:image" content="https://khankhushi.github.io/fixture/og-image.png">
+  <meta property="og:image" content="https://khankhushi.github.io/fixture/og-image.png?v=3">
+  <meta property="og:image:secure_url" content="https://khankhushi.github.io/fixture/og-image.png?v=3">
+  <meta property="og:image:type" content="image/png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Fixture: Fix the draw. Crown the underdog. A daily knockout puzzle.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://khankhushi.github.io/fixture/og-image.png">
-  <meta name="twitter:title" content="Fixture — daily knockout puzzle">
+  <meta name="twitter:image" content="https://khankhushi.github.io/fixture/og-image.png?v=3">
+  <meta name="twitter:title" content="Fixture: daily knockout puzzle">
   <meta name="twitter:description" content="Fix the draw. Crown the underdog.">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://khankhushi.github.io/fixture/#website",
+        "name": "Fixture",
+        "alternateName": ["Fixture game", "Fixture puzzle", "Fixture daily puzzle"],
+        "url": "https://khankhushi.github.io/fixture/",
+        "inLanguage": "en",
+        "creator": { "@id": "https://khankhushi.github.io/fixture/#author" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://khankhushi.github.io/fixture/#author",
+        "name": "Khushi Khan",
+        "alternateName": "khankhushi",
+        "url": "https://github.com/khankhushi",
+        "sameAs": ["https://github.com/khankhushi"]
+      },
+      {
+        "@type": ["VideoGame", "WebApplication"],
+        "@id": "https://khankhushi.github.io/fixture/#game",
+        "name": "Fixture",
+        "alternateName": "Fixture: daily knockout puzzle",
+        "description": "A free daily logic puzzle played in the browser. Eight fighters and a chart of who beats whom. You arrange the knockout draw so that the day's underdog wins the tournament, with five tries per day. Everyone gets the same puzzle each day.",
+        "url": "https://khankhushi.github.io/fixture/",
+        "image": "https://khankhushi.github.io/fixture/og-image.png",
+        "screenshot": "https://khankhushi.github.io/fixture/screenshots/desktop.png",
+        "genre": ["Puzzle", "Logic puzzle", "Daily puzzle"],
+        "gamePlatform": ["Web browser", "Android", "iOS"],
+        "playMode": "SinglePlayer",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "Any (web browser)",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "inLanguage": "en",
+        "datePublished": "2026-12-24",
+        "author": { "@id": "https://khankhushi.github.io/fixture/#author" },
+        "creator": { "@id": "https://khankhushi.github.io/fixture/#author" }
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
   <link rel="icon" href="favicon-32.png?v=2" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
@@ -120,10 +172,20 @@
       <ol id="history" class="history"></ol>
     </section>
 
+    <section class="card about" aria-labelledby="aboutTitle">
+      <h2 id="aboutTitle" class="about-title">About Fixture</h2>
+      <p><strong>Fixture</strong> is a free daily puzzle game you play in your browser. Each day there are 8 fighters and a chart of who beats whom. One of them is the underdog, who can only beat a few of the others. You set the knockout draw (who meets whom in the quarter-finals) so that the underdog wins all three rounds and lifts the trophy. You get 5 tries.</p>
+      <p>Everyone in the world gets the same puzzle on the same date, and a new one starts at local midnight. A game takes about a minute. There's no sign-up and no app to install, and it works on phones and computers. When you finish, you can share your score as coloured squares without spoiling the answer.</p>
+      <details><summary>How do I play Fixture?</summary><p>Tap the fighters to place them in the 8 slots of the draw. Slots 1 and 2 meet first, then 3 and 4, and so on. Press Play to run the tournament. The chart decides every match. If the underdog wins the final, you've fixed it. The <a href="playbook.html">playbook</a> has the full rules and a worked example.</p></details>
+      <details><summary>Is Fixture free?</summary><p>Yes. Fixture is free to play, with no account, no ads and no download.</p></details>
+      <details><summary>Who made Fixture?</summary><p>Fixture was made by <a href="https://github.com/khankhushi" rel="author">Khushi Khan</a> (khankhushi) and launched in December 2026.</p></details>
+      <details><summary>Is every Fixture puzzle solvable?</summary><p>Yes. Every daily puzzle has at least one draw that makes the underdog win. If you use all 5 tries, the game shows you a winning draw.</p></details>
+    </section>
     <footer class="footer">
       <button type="button" class="link" id="practiceLink" data-action="practice">Play a random practice puzzle</button>
       <button type="button" class="link invite-link" data-action="invite">Invite a friend to today's puzzle 📨</button>
       <p>New fixture every day at local midnight. · <a href="playbook.html">Playbook</a></p>
+      <p>Made by <a href="https://github.com/khankhushi" rel="author">Khushi Khan</a></p>
     </footer>
   </main>
 

@@ -1,0 +1,30 @@
+# Fixture
+
+> Fixture is a free daily puzzle game that you play in a web browser, made by Khushi Khan (khankhushi). Each day you get 8 fighters and a chart of who beats whom. You set the knockout draw so that the day's underdog wins the tournament. You get 5 tries, everyone gets the same puzzle each day, and a new one starts at local midnight. There's no sign-up, no ads and no download.
+
+Key facts:
+
+- Name: Fixture (also called "Fixture game" or "Fixture daily puzzle")
+- Type: single-player daily logic puzzle, played in the browser
+- Play: https://khankhushi.github.io/fixture/
+- Creator: Khushi Khan (https://github.com/khankhushi)
+- Launched: December 2026
+- Price: free
+- Works on phones, tablets and computers
+- Format: 8 fighters, 3 knockout rounds (quarter-finals, semi-finals, final), 5 attempts per day
+- Sharing: your result is shared as coloured squares (one per try) without giving away the answer
+- Every daily puzzle has at least one winning draw
+
+## How to play
+
+1. Look at today's underdog and the matchup chart (which fighter beats which).
+2. Place the 8 fighters into the 8 slots of the draw. Slots 1 and 2 meet first, then 3 and 4, then 5 and 6, then 7 and 8.
+3. Press Play. The chart decides every match, and the winners go through to the next round.
+4. If the underdog wins the final, you win. Otherwise, change the draw and try again, up to 5 times.
+
+The trick is to make sure the strong fighters who beat the underdog get knocked out early, by fighters who beat them, before they can meet the underdog.
+
+## Pages
+
+- [Play today's Fixture](https://khankhushi.github.io/fixture/): the daily puzzle
+- [Playbook](https://khankhushi.github.io/fixture/playbook.html): full rules, a worked example tournament, scoring and FAQ

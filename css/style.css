@@ -492,6 +492,13 @@ body.is-dragging { cursor: grabbing; user-select: none; }
 .footer { text-align: center; color: var(--muted); font-size: 13px; }
 .footer p { margin: 2px 0 0; }
 .noscript { text-align: center; padding: 16px; }
+.about h2.about-title { font-family: var(--display); font-weight: 400; font-size: 17px; letter-spacing: 0.03em; margin: 0 0 8px; }
+.about p { margin: 0 0 10px; line-height: 1.55; font-size: 14px; }
+.about details { border-top: 2px solid var(--edge); padding: 8px 0; }
+.about details:last-child { padding-bottom: 0; }
+.about summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.about details p { margin: 6px 0 0; color: var(--muted); }
+.about a { color: inherit; }
 
 /* ---------- desktop: classic two-sided bracket ---------- */
 @media (min-width: 760px) {

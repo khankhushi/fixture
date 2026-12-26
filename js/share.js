@@ -7,8 +7,9 @@ export function attemptSquare(a) {
   return a.won ? WIN_SQUARE : SQUARES[a.out ? a.out.round : 0];
 }
 
-export function pageUrl() {
-  return location.origin + location.pathname.replace(/index\.html$/, '');
+/** Link to the game. With a day number it gets ?d=N, so every day's link is new to WhatsApp and it fetches a fresh preview. */
+export function pageUrl(day) {
+  return location.origin + location.pathname.replace(/index\.html$/, '') + (day ? `?d=${day}` : '');
 }
 
 export function buildShareText({ day, emoji, attempts, won, max = 5 }) {
@@ -16,7 +17,7 @@ export function buildShareText({ day, emoji, attempts, won, max = 5 }) {
   // always 5 squares: one per try played, grey for the tries a win didn't need
   const squares = attempts.map(attemptSquare).join('') + UNUSED_SQUARE.repeat(Math.max(0, max - attempts.length));
   const dare = won ? `I fixed it in ${score} — can you?` : `I couldn't fix it today — can you?`;
-  return `Fixture${day ? ` #${day}` : ''} ${emoji} ${score}\n${squares}\n${dare}\n${pageUrl()}`;
+  return `Fixture${day ? ` #${day}` : ''} ${emoji} ${score}\n${squares}\n${dare}\n${pageUrl(day)}`;
 }
 
 async function copy(text) {
