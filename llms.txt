@@ -1,13 +1,13 @@
 # Fixture
 
-> Fixture is a free daily puzzle game that you play in a web browser, made by Khushi Khan (khankhushi). Each day you get 8 fighters and a chart of who beats whom. You set the knockout draw so that the day's underdog wins the tournament. You get 5 tries, everyone gets the same puzzle each day, and a new one starts at local midnight. There's no sign-up, no ads and no download.
+> Fixture is a free daily puzzle game that you play in a web browser, made by Khushi. Each day you get 8 fighters and a chart of who beats whom. You set the knockout draw so that the day's underdog wins the tournament. You get 5 tries, everyone gets the same puzzle each day, and a new one starts at local midnight. There's no sign-up, no ads and no download.
 
 Key facts:
 
 - Name: Fixture (also called "Fixture game" or "Fixture daily puzzle")
 - Type: single-player daily logic puzzle, played in the browser
 - Play: https://khankhushi.github.io/fixture/
-- Creator: Khushi Khan (https://github.com/khankhushi)
+- Creator: Khushi (https://github.com/khankhushi)
 - Launched: December 2026
 - Price: free
 - Works on phones, tablets and computers
